@@ -50,14 +50,14 @@ Which phases cover which requirements.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RETR-01 | Phase 1: Hybrid Retrieval & Re-ranking | Pending |
-| RETR-02 | Phase 1: Hybrid Retrieval & Re-ranking | Pending |
-| RETR-03 | Phase 1: Hybrid Retrieval & Re-ranking | Pending |
-| MEM-01 | Phase 2: Persistent Conversation Memory | Pending |
-| MEM-02 | Phase 2: Persistent Conversation Memory | Pending |
-| MEM-03 | Phase 2: Persistent Conversation Memory | Pending |
-| DOC-01 | Phase 3: Multi-Document Knowledge Management | Pending |
-| DOC-02 | Phase 3: Multi-Document Knowledge Management | Pending |
+| RETR-01 | Phase 1: Hybrid Retrieval & Re-ranking | Complete |
+| RETR-02 | Phase 1: Hybrid Retrieval & Re-ranking | Complete |
+| RETR-03 | Phase 1: Hybrid Retrieval & Re-ranking | Complete |
+| MEM-01 | Phase 2: Persistent Conversation Memory | Complete |
+| MEM-02 | Phase 2: Persistent Conversation Memory | Complete |
+| MEM-03 | Phase 2: Persistent Conversation Memory | Complete |
+| DOC-01 | Phase 3: Multi-Document Knowledge Management | Complete |
+| DOC-02 | Phase 3: Multi-Document Knowledge Management | Complete |
 
 **Coverage:**
 - v1 requirements: 8 total

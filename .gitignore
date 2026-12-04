@@ -8,3 +8,5 @@ temp_uploads/
 document_loaders/
 claude_docs/
 skills-lock.json
+chat_history.db
+chat_history.db-*

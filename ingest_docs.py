@@ -1,4 +1,6 @@
+import hashlib
 import os
+import re
 import shutil
 from pathlib import Path
 from dotenv import load_dotenv
@@ -18,6 +20,27 @@ def clean_text(text):
     if not text:
         return ""
     return text.encode("utf-8", errors="surrogatepass").decode("utf-8", errors="ignore")
+
+
+def make_doc_id(source_name: str) -> str:
+    """Create a deterministic, readable doc_id from a filename or path."""
+    stem = Path(source_name).stem.lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", stem).strip("-") or "doc"
+    digest = hashlib.sha1(source_name.encode("utf-8")).hexdigest()[:6]
+    return f"{slug[:32]}-{digest}"
+
+
+def tag_document_metadata(docs, source_path: str):
+    """Attach standardized source, doc_id, and doc_name metadata to loaded documents."""
+    normalized = Path(source_path).as_posix()
+    doc_name = Path(source_path).name
+    doc_id = make_doc_id(doc_name)
+    for doc in docs:
+        doc.page_content = clean_text(doc.page_content)
+        doc.metadata["source"] = normalized
+        doc.metadata["doc_id"] = doc_id
+        doc.metadata["doc_name"] = doc_name
+    return docs
 
 def load_documents():
     documents = []
@@ -43,11 +66,7 @@ def load_documents():
                 try:
                     loader = PyPDFLoader(str(file_path))
                     pdf_docs = loader.load()
-                    # Clean page content and set source metadata
-                    for doc in pdf_docs:
-                        doc.page_content = clean_text(doc.page_content)
-                        # Ensure standard metadata format
-                        doc.metadata["source"] = str(file_path.as_posix())
+                    tag_document_metadata(pdf_docs, str(file_path))
                     documents.extend(pdf_docs)
                 except Exception as e:
                     print(f"Error loading PDF {file_path}: {e}")
@@ -61,9 +80,7 @@ def load_documents():
                 try:
                     loader = TextLoader(str(file_path), encoding="utf-8")
                     text_docs = loader.load()
-                    for doc in text_docs:
-                        doc.page_content = clean_text(doc.page_content)
-                        doc.metadata["source"] = str(file_path.as_posix())
+                    tag_document_metadata(text_docs, str(file_path))
                     documents.extend(text_docs)
                 except Exception as e:
                     print(f"Error loading text/markdown {file_path}: {e}")

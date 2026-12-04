@@ -3,7 +3,7 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import List
+from typing import Any, Dict, List, Optional
 from dotenv import load_dotenv
 
 # Safe environment loading without logging secrets
@@ -63,7 +63,39 @@ class FallbackCompressionRetriever(BaseRetriever):
             return list(raw_docs)[: self.top_n]
 
 
-def build_bm25_retriever_from_chroma(vectorstore, k: int = 10) -> BM25Retriever:
+def list_indexed_documents(vectorstore) -> List[Dict[str, str]]:
+    """Return sorted unique documents present in ChromaDB with filter metadata."""
+    data = vectorstore.get()
+    raw_metadatas = data.get("metadatas") or []
+
+    seen = {}
+    for meta in raw_metadatas:
+        if not meta:
+            continue
+        if meta.get("doc_id"):
+            fkey, fval = "doc_id", str(meta["doc_id"])
+            doc_name = str(meta.get("doc_name") or Path(str(meta.get("source", fval))).name)
+        elif meta.get("source"):
+            fkey, fval = "source", str(meta["source"])
+            doc_name = Path(fval).name
+        else:
+            continue
+
+        if (fkey, fval) not in seen:
+            seen[(fkey, fval)] = {
+                "doc_name": doc_name,
+                "filter_key": fkey,
+                "filter_value": fval,
+            }
+
+    return sorted(seen.values(), key=lambda d: d["doc_name"].lower())
+
+
+def build_bm25_retriever_from_chroma(
+    vectorstore,
+    k: int = 10,
+    doc_filter: Optional[Dict[str, str]] = None,
+) -> BM25Retriever:
     """Construct an in-memory BM25Retriever directly from ChromaDB chunks (1:1 parity)."""
     data = vectorstore.get()
     raw_texts = data.get("documents") or []
@@ -72,6 +104,8 @@ def build_bm25_retriever_from_chroma(vectorstore, k: int = 10) -> BM25Retriever:
     docs: List[Document] = []
     for idx, text in enumerate(raw_texts):
         meta = raw_metadatas[idx] if idx < len(raw_metadatas) and raw_metadatas[idx] else {}
+        if doc_filter and not all(meta.get(fk) == fv for fk, fv in doc_filter.items()):
+            continue
         docs.append(Document(page_content=text or "", metadata=dict(meta)))
 
     if not docs:
@@ -91,16 +125,23 @@ def build_retriever(
     fetch_k: int = 10,
     lambda_mult: float = 0.5,
     reranker_model: str = "ms-marco-TinyBERT-L-2-v2",
+    doc_filter: Optional[Dict[str, str]] = None,
+    bm25_retriever: Optional[BM25Retriever] = None,
 ) -> BaseRetriever:
     """Build a retriever supporting 'hybrid' (BM25 + Dense + FlashRank), 'mmr', or 'similarity'."""
     if retrieval_mode == "hybrid":
-        bm25_retriever = build_bm25_retriever_from_chroma(vectorstore, k=fetch_k)
+        bm25 = bm25_retriever or build_bm25_retriever_from_chroma(
+            vectorstore, k=fetch_k, doc_filter=doc_filter
+        )
+        dense_kwargs: Dict[str, Any] = {"k": fetch_k}
+        if doc_filter:
+            dense_kwargs["filter"] = doc_filter
         dense_retriever = vectorstore.as_retriever(
             search_type="similarity",
-            search_kwargs={"k": fetch_k},
+            search_kwargs=dense_kwargs,
         )
         ensemble_retriever = EnsembleRetriever(
-            retrievers=[bm25_retriever, dense_retriever],
+            retrievers=[bm25, dense_retriever],
             weights=[0.5, 0.5],
         )
         compressor = FlashrankRerank(model=reranker_model, top_n=k)
@@ -114,19 +155,72 @@ def build_retriever(
             top_n=k,
         )
     elif retrieval_mode == "mmr":
+        mmr_kwargs: Dict[str, Any] = {
+            "k": k,
+            "fetch_k": fetch_k,
+            "lambda_mult": lambda_mult,
+        }
+        if doc_filter:
+            mmr_kwargs["filter"] = doc_filter
         return vectorstore.as_retriever(
             search_type="mmr",
-            search_kwargs={
-                "k": k,
-                "fetch_k": fetch_k,
-                "lambda_mult": lambda_mult,
-            },
+            search_kwargs=mmr_kwargs,
         )
     else:
+        sim_kwargs: Dict[str, Any] = {"k": k}
+        if doc_filter:
+            sim_kwargs["filter"] = doc_filter
         return vectorstore.as_retriever(
             search_type="similarity",
-            search_kwargs={"k": k},
+            search_kwargs=sim_kwargs,
         )
+
+
+_FOLLOWUP_RE = re.compile(
+    r"\b(it|its|that|this|these|those|they|them|their|more|else|elaborate|clarify|above|previous)\b",
+    re.IGNORECASE,
+)
+
+
+def format_chat_history(
+    chat_history: Optional[List[Dict[str, Any]]],
+    max_turns: int = 4,
+    max_chars_per_msg: int = 500,
+) -> str:
+    """Format the most recent conversation turns while bounding prompt size."""
+    if not chat_history:
+        return "None"
+    recent = chat_history[-(max_turns * 2) :]
+    lines: List[str] = []
+    for msg in recent:
+        role = "User" if msg.get("role") == "user" else "Assistant"
+        content = (msg.get("content") or "").strip()
+        if not content:
+            continue
+        if len(content) > max_chars_per_msg:
+            content = content[:max_chars_per_msg].rstrip() + "..."
+        lines.append(f"{role}: {content}")
+    return "\n".join(lines) if lines else "None"
+
+
+def _build_retrieval_query(
+    question: str,
+    chat_history: Optional[List[Dict[str, Any]]],
+) -> str:
+    """Enrich short or referential follow-up questions with the previous user turn for retrieval."""
+    if not chat_history or not question:
+        return question
+    words = question.strip().split()
+    is_followup = len(words) <= 8 or bool(_FOLLOWUP_RE.search(question))
+    if not is_followup:
+        return question
+    for msg in reversed(chat_history):
+        if msg.get("role") == "user" and (msg.get("content") or "").strip():
+            prev_q = msg["content"].strip()
+            if prev_q != question.strip():
+                return f"{prev_q} {question}"
+            break
+    return question
 
 
 class Pipeline:
@@ -135,20 +229,41 @@ class Pipeline:
         self.llm = llm
         self.prompt_template = prompt_template
 
-    def answer(self, question: str) -> dict:
+    def answer(
+        self,
+        question: str,
+        chat_history: Optional[List[Dict[str, Any]]] = None,
+        max_history_turns: int = 4,
+    ) -> dict:
         start_time = time.time()
         try:
-            # 1. Retrieval
-            docs = self.retriever.invoke(question)
+            # 1. Retrieval (with follow-up query enrichment when chat_history is provided)
+            retrieval_query = _build_retrieval_query(question, chat_history)
+            docs = self.retriever.invoke(retrieval_query)
             contexts = [doc.page_content for doc in docs]
             source_pages = [int(doc.metadata.get("page", 0)) + 1 for doc in docs]
+            source_docs = [
+                {
+                    "text": doc.page_content,
+                    "doc_name": doc.metadata.get("doc_name")
+                    or Path(str(doc.metadata.get("source", "Document"))).name,
+                    "page": int(doc.metadata.get("page", 0)) + 1,
+                }
+                for doc in docs
+            ]
             context_str = "\n\n".join(contexts)
 
             # 2. Generation with Retry / Exponential Backoff
-            final_prompt = self.prompt_template.invoke({
+            prompt_inputs: Dict[str, Any] = {
                 "context": context_str,
-                "question": question
-            })
+                "question": question,
+            }
+            if "chat_history" in getattr(self.prompt_template, "input_variables", []):
+                prompt_inputs["chat_history"] = format_chat_history(
+                    chat_history, max_turns=max_history_turns
+                )
+
+            final_prompt = self.prompt_template.invoke(prompt_inputs)
 
             answer_text = self._call_llm_with_retry(final_prompt)
             latency = time.time() - start_time
@@ -156,6 +271,7 @@ class Pipeline:
                 "answer": answer_text,
                 "contexts": contexts,
                 "source_pages": source_pages,
+                "source_docs": source_docs,
                 "latency_seconds": round(latency, 3),
             }
 
@@ -240,16 +356,19 @@ def build_pipeline(
         temperature=0
     )
 
-    # Prompt verbatim from main.py
+    # Prompt with strict grounding + bounded recent conversation history
     prompt_template = ChatPromptTemplate.from_messages([
         ("system", """You are a helpful AI assistant
         use ONLY the provided context to answer the question.
         If the answer is not in the context, say: "I could not find the answer in the given documents" """
         ),
         ("human",
-        """Context: {context}
-        Question: {question}
-        """
+        """Recent Conversation:
+{chat_history}
+
+Context: {context}
+Question: {question}
+"""
         ),
     ])
 

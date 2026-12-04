@@ -6,9 +6,9 @@ This roadmap advances DocMind from a single-document RAG prototype into an advan
 
 ## Phases
 
-- [ ] **Phase 1: Hybrid Retrieval & Re-ranking** - Combine BM25 keyword matching with ChromaDB vector search and local cross-encoder re-ranking.
-- [ ] **Phase 2: Persistent Conversation Memory** - Store multi-turn conversation sessions in SQLite with Streamlit thread management.
-- [ ] **Phase 3: Multi-Document Knowledge Management** - Enable multi-PDF batch ingestion, catalog management, and document-level filtering.
+- [x] **Phase 1: Hybrid Retrieval & Re-ranking** - Combine BM25 keyword matching with ChromaDB vector search and local cross-encoder re-ranking.
+- [x] **Phase 2: Persistent Conversation Memory** - Store multi-turn conversation sessions in SQLite with Streamlit thread management.
+- [x] **Phase 3: Multi-Document Knowledge Management** - Enable multi-PDF batch ingestion, catalog management, and document-level filtering.
 
 ## Phase Details
 
@@ -63,9 +63,9 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Hybrid Retrieval & Re-ranking | 0/2 | Not started | - |
-| 2. Persistent Conversation Memory | 0/2 | Not started | - |
-| 3. Multi-Document Knowledge Management | 0/2 | Not started | - |
+| 1. Hybrid Retrieval & Re-ranking | 2/2 | Complete | 2026-12-05 |
+| 2. Persistent Conversation Memory | 2/2 | Complete | 2026-12-05 |
+| 3. Multi-Document Knowledge Management | 2/2 | Complete | 2026-12-05 |
 
 ---
 *Roadmap defined: 2026-11-10*
