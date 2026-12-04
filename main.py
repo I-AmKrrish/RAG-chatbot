@@ -1,71 +1,43 @@
+"""CLI chat entrypoint backed by DocMind's hybrid RAG pipeline."""
+import os
 from dotenv import load_dotenv
+
+from rag_pipeline import build_pipeline
+
 load_dotenv()
 
-from langchain_mistralai import MistralAIEmbeddings
-from langchain_community.vectorstores import Chroma
-from langchain_mistralai import ChatMistralAI 
-from langchain_core.prompts import ChatPromptTemplate
 
-embedding_model = MistralAIEmbeddings()
+def main():
+    search_type = os.getenv("SEARCH_TYPE", "hybrid")
+    pipeline = build_pipeline(persist_dir="chroma_db", search_type=search_type)
+    chat_history = []
 
-vectorstore = Chroma(
-    persist_directory = "chroma_db",
-    embedding_function = embedding_model,
-)
+    print(f"RAG system is ready (search_type={search_type})")
+    print("Press 0 to exit")
 
+    while True:
+        query = input("YOU: ").strip()
+        if query == "0":
+            break
+        if not query:
+            continue
 
-retriever = vectorstore.as_retriever(
-    search_type = "mmr",
-    search_kwargs = {
-        "k": 4, 
-        "fetch_k": 10,
-        "lambda_mult": 0.5, #0-1 least diverse results to most diverse results
-    }
-)
+        result = pipeline.answer(query, chat_history=chat_history)
+        if result.get("error"):
+            print(f"\nError: {result['error']}\n")
+            continue
 
+        answer = result["answer"]
+        print(f"\nAI: {answer}")
+        if result.get("source_docs"):
+            citations = ", ".join(
+                f"{d['doc_name']} p.{d['page']}" for d in result["source_docs"]
+            )
+            print(f"Sources: {citations}\n")
 
-llm = ChatMistralAI(model = "mistral-medium-3-5")
-
-
-#prompt template
-prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", """You are a helpful AI assistant
-        use ONLY the provided context to answer the question.
-        If the answer is not in the context, say: "I could not find the answer in the given documents" """
-        ),
-        ("human",
-        """Context: {context}
-        Question: {question}
-        """
-        ),
-    ]
-)
-
-print("RAG system is ready")
-
-print("Press 0 to exit")
-
-while True:
-    query = input("YOU: ")
-    if query == "0":
-        break
-
-    docs = retriever.invoke(query)
-
-    context = "\n\n".join(
-        [doc.page_content for doc in docs]
-        )
+        chat_history.append({"role": "user", "content": query})
+        chat_history.append({"role": "assistant", "content": answer})
 
 
-    final_prompt = prompt.invoke({
-        "context": context,
-        "question": query,
-    })
-
-    reponse = llm.invoke(final_prompt)
-
-    print(f"\n \n AI: , {reponse.content}")
-
-
-    
+if __name__ == "__main__":
+    main()

@@ -12,7 +12,7 @@ load_dotenv(Path(__file__).parent / ".env")
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_mistralai import MistralAIEmbeddings
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma
 
 from evaluate_rag import run_evaluation
 

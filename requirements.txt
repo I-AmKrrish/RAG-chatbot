@@ -29,6 +29,7 @@ groq
 # Vector Databases
 # =========================
 chromadb
+langchain-chroma==1.2.0
 faiss-cpu
 
 # =========================
