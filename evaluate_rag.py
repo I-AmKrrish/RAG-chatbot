@@ -30,7 +30,8 @@ from ragas.embeddings import LangchainEmbeddingsWrapper
 
 async def score_sample_ragas(sample: SingleTurnSample, is_unanswerable: bool, metrics_dict: dict):
     """
-    Score a single sample using RAGAS metrics.
+    Score a single sample using RAGAS metrics with per-metric timeout and pacing
+    so rate-limited judges never hang an evaluation batch.
     Skips context_precision and context_recall for unanswerable items.
     """
     scores = {
@@ -40,28 +41,27 @@ async def score_sample_ragas(sample: SingleTurnSample, is_unanswerable: bool, me
         "context_recall": None,
     }
 
-    try:
-        # Faithfulness
-        scores["faithfulness"] = await metrics_dict["faithfulness"].single_turn_ascore(sample)
-    except Exception as e:
-        scores["faithfulness"] = float("nan")
+    metric_timeout = float(os.getenv("EVAL_JUDGE_TIMEOUT", "30"))
+    judge_sleep = float(os.getenv("EVAL_JUDGE_SLEEP", "1.5"))
 
-    try:
-        # Answer Relevancy
-        scores["answer_relevancy"] = await metrics_dict["answer_relevancy"].single_turn_ascore(sample)
-    except Exception as e:
-        scores["answer_relevancy"] = float("nan")
+    async def _score_one(name: str):
+        try:
+            return await asyncio.wait_for(
+                metrics_dict[name].single_turn_ascore(sample),
+                timeout=metric_timeout,
+            )
+        except Exception:
+            return float("nan")
+
+    scores["faithfulness"] = await _score_one("faithfulness")
+    await asyncio.sleep(judge_sleep)
+    scores["answer_relevancy"] = await _score_one("answer_relevancy")
 
     if not is_unanswerable:
-        try:
-            scores["context_precision"] = await metrics_dict["context_precision"].single_turn_ascore(sample)
-        except Exception as e:
-            scores["context_precision"] = float("nan")
-
-        try:
-            scores["context_recall"] = await metrics_dict["context_recall"].single_turn_ascore(sample)
-        except Exception as e:
-            scores["context_recall"] = float("nan")
+        await asyncio.sleep(judge_sleep)
+        scores["context_precision"] = await _score_one("context_precision")
+        await asyncio.sleep(judge_sleep)
+        scores["context_recall"] = await _score_one("context_recall")
 
     return scores
 

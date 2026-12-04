@@ -1,0 +1,26 @@
+id,question,type,split,ground_truth,answer,latency_seconds,source_pages,retrieved_pages,hit_rate,mrr,refusal_detected,faithfulness,answer_relevancy,context_precision,context_recall,error
+q014,What framework is covered for installation and creating variables in the book's contents?,simple,heldout,TensorFlow.,The book covers **TensorFlow** for both installation instructions and the discussion of creating and managing variables.,1.07,[6],"[55, 13, 12, 63]",0,0.0,False,N/A,N/A,N/A,N/A,
+q015,What font style indicates text that should be replaced with user-supplied values?,simple,heldout,Constant width italic.,Constant width italic.,1.373,[12],"[12, 127, 236, 216]",1,1.0,False,N/A,N/A,N/A,N/A,
+q022,Synthesize how the book introduces code conventions and code examples in relation to the TensorFlow chapters.,multi_chunk,heldout,"The preface outlines typography conventions for code and commands while referencing supplementary code examples, preparing the reader for subsequent chapters that cover installing and manipulating variables in TensorFlow.","The book first sets out a set of typographical conventions that are used throughout all of its chapters—including the TensorFlow‑focused sections.  
+
+* **Italic text** marks new terminology, URLs, email addresses, file names and extensions.  
+* **Constant‑width text** is used for any program‑listing element such as variable names, function names, data types, environment variables, statements and keywords.  
+* **Constant‑width bold** indicates commands or other literal text that the reader must type exactly as shown.  
+* **Constant‑width italic** shows placeholders that the reader should replace with their own values (for example, a specific filter size or stride when calling a TensorFlow operation).
+
+When the TensorFlow chapters present code—such as the `tf.nn.conv2d` example—the listings follow these conventions: the TensorFlow function name and its arguments appear in constant‑width font; any required literal command (e.g., the call to `tf.nn.conv2d`) is shown in constant‑width bold; and the values that the reader is expected to supply (like the filter size, stride or padding) are rendered in constant‑width italic.
+
+In addition to the on‑page listings, the book points readers to supplemental material (code examples, exercises, etc.) that can be downloaded from the GitHub repository <https://github.com/darksigma/Fundamentals-of-Deep-Learning-Book>. The licensing note clarifies that readers may freely reuse, adapt, or cite these examples in their own programs and documentation, provided they do not redistribute a large collection of the book’s code (e.g., on a CD‑ROM) without permission.
+
+Thus, the book introduces its code conventions up front and then consistently applies them to the TensorFlow chapters, while also offering downloadable example code that readers can legally incorporate into their own projects.",2.087,"[6, 12]","[11, 12, 7, 111]",1,0.5,False,N/A,N/A,N/A,N/A,
+q023,How do the challenges of manual rule-based programming for computer vision lead into neural network matrix representations?,multi_chunk,heldout,"Heuristics fail on messy input patterns like handwritten digits, showing that systems need to learn continuous vector and matrix transformations directly from data.","The passage explains that traditional, rule‑based computer‑vision programs required researchers to spend years designing and debating hand‑crafted visual features (such as relative positions of facial parts, color cues, shading, etc.). As vision problems grew more complex, the number of required features exploded, making it difficult for teams to manage and scale these manual rules.
+
+Deep‑learning models avoid this bottleneck by learning the useful features automatically.  In a neural network each neuron’s connection weights and biases are stored in a **weight matrix** (size n × m) and a **bias vector** (size m).  Propagating an input vector x through a layer is simply a matrix multiplication followed by an element‑wise non‑linear function:
+
+\[
+y = f(W^{T}x + b)
+\]
+
+Thus, the challenges of manually engineering and maintaining large sets of handcrafted features directly motivated the shift to neural‑network formulations, where the same visual processing can be expressed compactly as a series of vector‑and‑matrix operations. This matrix representation scales easily to many layers and large datasets, overcoming the complexity limits of traditional rule‑based programming.",1.39,"[16, 17, 26]","[102, 26, 16, 47]",1,0.5,False,N/A,N/A,N/A,N/A,
+q029,What is the focal length of the primary mirror on the James Webb Space Telescope?,unanswerable,heldout,I could not find the answer in the given documents.,I could not find the answer in the given documents.,1.19,[],"[104, 228, 102, 47]",N/A,N/A,True,N/A,N/A,N/A,N/A,
+q030,Which Roman general defeated Hannibal Barca at the Battle of Zama in 202 BC?,unanswerable,heldout,I could not find the answer in the given documents.,I could not find the answer in the given documents.,0.843,[],"[17, 13, 32, 176]",N/A,N/A,True,N/A,N/A,N/A,N/A,
