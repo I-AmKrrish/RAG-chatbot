@@ -1,0 +1,96 @@
+id,question,type,split,ground_truth,answer,latency_seconds,source_pages,retrieved_pages,hit_rate,mrr,refusal_detected,faithfulness,answer_relevancy,context_precision,context_recall,error
+q001,Who are the authors of the book Fundamentals of Deep Learning?,simple,dev,Nikhil Buduma with contributions by Nicholas Locascio.,The book **Fundamentals of Deep Learning** is authored by **Nikhil Buduma** and **Nicholas Lacascio**.,1.245,[1],"[4, 1, 298, 12]",1,0.5,False,N/A,N/A,N/A,N/A,
+q002,What is the subtitle of the book Fundamentals of Deep Learning?,simple,dev,Designing Next-Generation Machine Intelligence Algorithms.,"The subtitle of **Fundamentals of Deep Learning** is:
+
+**“Designing Next‑Generation Machine Intelligence Algorithms.”**",1.567,[1],"[4, 1, 12, 18]",1,0.5,False,N/A,N/A,N/A,N/A,
+q003,What did the reinvigoration of neural networks in the 2000s lead to according to the preface?,simple,dev,Deep learning became an extremely active area of research paving the way for modern machine learning.,"According to the preface, the reinvigoration of neural networks in the 2000s caused deep learning to become an extremely active area of research, paving the way for modern machine learning.",0.956,[11],"[24, 187, 11, 103]",1,0.3333,False,N/A,N/A,N/A,N/A,
+q004,"Which landmark 1998 paper by LeCun, Bottou, Bengio, and Haffner is cited in Chapter 1?",simple,dev,"Gradient-Based Learning Applied to Document Recognition, published in Proceedings of the IEEE in November 1998.","The cited landmark 1998 paper is **“Gradient‑Based Learning Applied to Document Recognition”** by Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner (Proceedings of the IEEE, 86(11):2278‑2324, November 1998).",5.427,[16],"[16, 102, 29, 7]",1,1.0,False,N/A,N/A,N/A,N/A,
+q005,Why is distinguishing a messy zero from a six difficult in algorithmic digit recognition?,simple,dev,"Because handwritten digits vary, and establishing a cutoff distance between the start and end of the loop can confuse an open zero with a six.","Distinguishing a “messy” zero from a six is hard because the visual cues that separate the two digits can be extremely subtle. In a handwritten zero the loop may not close cleanly, so the distance between the point where the loop starts and the point where it ends can be very small—almost the same as the open‑ended loop of a six. The text notes that we could try to set a cutoff for that distance, but it is unclear where that line should be drawn. Because the shapes of zeros and sixes (and other digit pairs such as threes vs. fives or fours vs. nines) can overlap so much, a simple rule‑based or feature‑based approach quickly becomes ambiguous and requires many ad‑hoc rules. This inherent ambiguity makes algorithmic discrimination of a messy zero from a six difficult.",1.655,[17],"[17, 16, 101, 148]",1,1.0,False,N/A,N/A,N/A,N/A,
+q006,What biological structure does recent machine learning research attempt to resemble?,simple,dev,Structures utilized by the biological human brain.,"Recent machine learning research tries to build models that resemble the structures utilized by our brains—i.e., the brain’s neural architecture (neurons and their connections).",1.306,[21],"[18, 21, 21, 19]",1,0.5,False,N/A,N/A,N/A,N/A,
+q007,How can a neural network classification output be represented if an image contains both a dog and a cat?,simple,dev,"As a binary vector [1, 1], where [1, 0] represents a dog, [0, 1] represents a cat, and [0, 0] represents neither.","The output can be encoded as a two‑element vector indicating the presence of each class.  
+- **Dog present, cat absent:** [1, 0]  
+- **Dog absent, cat present:** [0, 1]  
+- **Both dog and cat present:** **[1, 1]**  
+- **Neither present:** [0, 0]  
+
+So if an image contains both a dog and a cat, the neural‑network classification output would be represented as **[1, 1]**.",1.32,[26],"[26, 47, 103, 24]",1,1.0,False,N/A,N/A,N/A,N/A,
+q008,What is the title of Chapter 2 in the book?,simple,dev,Training Feed-Forward Neural Networks.,The title of Chapter 2 is **“Training Feed-Forward Neural Networks.”**,0.946,[31],"[31, 15, 9, 13]",1,1.0,False,N/A,N/A,N/A,N/A,
+q009,What intuitive scenario is used at the start of Chapter 2 to explain training neural networks?,simple,dev,The Fast-Food Problem.,"The chapter opens with the everyday example of buying a restaurant meal made up of **burgers, fries, and sodas**. We purchase different numbers of each item, but only the cashier tells us the **total price** of the meal. This scenario is used to illustrate how we can train a single linear neuron—by intelligently selecting meals (e.g., a meal with only a burger, one with only fries, one with only soda) and using the total cost as the training target.",1.558,[31],"[32, 16, 47, 15]",0,0.0,False,N/A,N/A,N/A,N/A,
+q010,What mathematical operations are neural networks expressed as when reformulating artificial neurons?,simple,dev,A series of vector and matrix operations.,"Neural networks are reformulated as **vector‑ and matrix‑based operations**:
+
+* **Dot‑product** of the input vector \(x\) with the weight vector \(w\) (or, for a whole layer, a **matrix multiplication** \(W^{T}x\)).
+* **Addition of a bias term** \(b\) to the resulting logit.
+* Application of the **activation (transformation) function** \(f\) **element‑wise** to the biased result.
+
+Thus, a layer’s computation is written as  
+
+\[
+y = f\bigl(W^{T}x + b\bigr),
+\]
+
+i.e., matrix multiplication, bias addition, and element‑wise non‑linear transformation.",1.329,[26],"[22, 26, 25, 23]",1,0.5,False,N/A,N/A,N/A,N/A,
+q011,What font style indicates commands or text that should be typed literally by the user according to the conventions?,simple,dev,Constant width bold.,The conventions use **constant‑width bold** text to denote commands or other text that should be typed literally by the user.,0.767,[12],"[12, 216, 155, 236]",1,1.0,False,N/A,N/A,N/A,N/A,
+q012,What central question is raised in Chapter 2 regarding connection weights in a neural network?,simple,dev,How exactly to figure out the parameter vectors (weights for all connections in the network) from data.,"The central question raised in Chapter 2 is **how to select the optimal values for the connection weights (the parameter vector θ) in a neural network**—i.e., how to choose the weights so that the error function E is minimized.",2.584,[31],"[25, 32, 20, 32]",0,0.0,False,N/A,N/A,N/A,N/A,
+q013,What book by Richard M. Restak and David Grubin is cited regarding brain function?,simple,dev,"The Secret Life of the Brain (Joseph Henry Press, 2001).",The cited book is **“The Secret Life of the Brain”** by Richard M. Restak and David Grubin.,7.063,[21],"[21, 236, 234, 22]",1,1.0,False,N/A,N/A,N/A,N/A,
+q016,How does the book connect biological brain research to the mathematical representation of artificial neural networks?,multi_chunk,dev,"It explains that biological neural complexity inspired models that resemble brain structures, which are then formulated mathematically as series of vector and matrix operations.","The book explicitly ties what we know about real brain cells to the equations that define an artificial neuron.  
+It first points out that, just as the brain’s visual system compresses raw pixel data into higher‑level features such as edges and contours, artificial neural networks use hidden layers (often with fewer neurons than the input layer) to force a similar compressed representation of the input.  This biological insight motivates the network architecture.  
+
+Then the book shows how that functional view of a biological neuron can be written in mathematical form.  It adopts the classic McCulloch‑Pitts model (first described in 1943) and describes an artificial neuron that:
+
+1. Receives a set of inputs \(x_1, x_2, \dots , x_n\).  
+2. Multiplies each input by a weight \(w_1, w_2, \dots , w_n\).  
+3. Sums the weighted inputs (and optionally adds a bias) to produce the **logit** \(z = \sum_{i=0}^{n} w_i x_i\).  
+4. Passes this logit through an activation function \(f\) to obtain the output \(y = f(z)\), which can then be sent to other neurons.
+
+By presenting the artificial neuron in this way, the book shows that the mathematical representation is a direct translation of the functional behavior observed in biological neurons, and that modern deep‑learning architectures are built to mimic the hierarchical, feature‑extracting structure of the brain.",7.292,"[21, 26]","[25, 24, 21, 22]",1,0.3333,False,N/A,N/A,N/A,N/A,
+q017,Trace the transition in the book from introducing artificial neuron formulations to training multi-layer networks.,multi_chunk,dev,"The book begins by expressing neurons mathematically with linear algebra and vectors, introduces multi-label outputs, and then transitions in Chapter 2 to finding optimal parameter weights using the Fast-Food problem.","The book moves from the basic building‑block description of an artificial neuron to the methods needed to train a full, multi‑layer network in a clear, step‑by‑step fashion:
+
+1. **Introducing the artificial neuron** – Early in the text (see the sections “The Neuron” and “Expressing Linear Perceptrons as Neurons”) the authors explain how a single neuron can be modeled mathematically, showing how a linear perceptron is expressed as a neuron and how it processes inputs to produce an output.
+
+2. **Extending to networks of neurons** – After the single‑neuron formulation, the discussion expands to connecting many such units. The text notes that:
+   * Hidden layers do not have to contain the same number of neurons as the input layer, and it is often advantageous to use fewer neurons in hidden layers to force the network to learn compressed representations (e.g., edges and contours rather than raw pixels).
+   * Connections between layers are not required to be fully dense; selecting which neurons connect to which is an art that comes from experience.
+
+3. **Preparing for multi‑layer training** – With the architecture described, the authors signal that the next challenge is learning the appropriate weights for all these connections. They introduce the need for a training algorithm that can handle the hidden units whose desired behavior is not directly observable.
+
+4. **Introducing back‑propagation** – The transition culminates in the presentation of back‑propagation (credited to Rumelhart, Hinton, and Williams, 1986). The book explains the core idea: although we do not know the “right” activity for hidden units, we can compute how the overall error changes with respect to each hidden activity, and from that determine how the error changes with respect to each weight. This gradient‑based approach lets us follow the path of steepest descent in a very high‑dimensional weight space.
+
+5. **Linking error propagation across layers** – The text emphasizes that each hidden unit influences many output units, so the error contributions from many paths must be combined. This sets up the layered, feed‑forward flow of information (illustrated in Figure 1‑9) that will be used during back‑propagation.
+
+In summary, the book first grounds the reader in the mathematics of a single artificial neuron, then gradually builds up the concept of layered networks, discusses design choices for hidden layers and connectivity, and finally introduces back‑propagation as the method for training those multi‑layer networks.",10.589,"[26, 31]","[5, 25, 37, 24]",0,0.0,False,N/A,N/A,N/A,N/A,
+q018,How does the book motivate deep learning in Chapter 1 through handwritten digit recognition and historical papers?,multi_chunk,dev,"It highlights the difficulty of hand-crafting heuristic rules for digits like distinguishing zeros from sixes, citing LeCun et al.'s 1998 gradient-based document recognition paper as evidence that machine learning can learn these representations automatically.","The book opens Chapter 1 by pointing out a concrete problem that traditional, rule‑based programs cannot solve well: automatically reading someone’s handwriting.  
+It shows an example image from the MNIST handwritten‑digit dataset (Figure 1‑1) and explains that, although a human can instantly tell a “0” from a “1”, a conventional program would have to be given an exhaustive list of hand‑crafted rules (e.g., “a zero has one closed loop”), which quickly becomes brittle.
+
+To illustrate that a different approach works, the book cites the historic paper  
+
+*Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, “Gradient‑Based Learning Applied to Document Recognition,” Proc. IEEE 86(11):2278‑2324, 1998.*
+
+That paper introduced gradient‑based (early deep) learning—specifically convolutional neural networks—to the MNIST digit‑recognition task and achieved breakthrough performance. By referencing this seminal work, the book shows that deep learning has already proven its value on a real‑world perception problem.
+
+The narrative then continues with a modern experiment: a simple feed‑forward network reaches 98.2 % accuracy on MNIST, and the authors propose to “close the loop” by building a deeper convolutional network (two pooling layers, two convolutional layers) to push the accuracy even higher. This progression—from the difficulty of rule‑based methods, through the pioneering LeCun et al. study, to a contemporary convolutional architecture—serves as the book’s motivation for deep learning in Chapter 1.",11.23,"[16, 17]","[16, 16, 115, 8]",1,1.0,False,N/A,N/A,N/A,N/A,
+q019,What is the overarching progression from the book's title and preface to its initial mathematical formulation of neural networks?,multi_chunk,dev,"Starting from next-generation machine intelligence in the preface, the book moves from biological inspiration to formal matrix and vector formulations of interconnected artificial neurons.","The book begins by setting a broad motivation in its title and preface: it frames the overall goal as **building intelligent machines** and points out the **limits of traditional computer programs**. From this high‑level motivation it moves to the **mechanics of machine learning**, introducing the basic biological inspiration – the **neuron** – and showing how even a simple **linear perceptron** can be expressed as a neuron.  
+
+Having established these concepts, the text then shifts to a **mathematical formulation**. It defines the network’s **weights** (the connections \(w_{i,j}^{k}\) between layers) and groups them into a **parameter vector \(\theta\)**. It describes the **feed‑forward architecture** (input layer → hidden layer(s) → output layer) and introduces the **softmax output layer** as the first concrete mathematical component used for training.  
+
+Thus, the progression is:
+
+1. **Title/Preface:** Motivation – building intelligent machines and why traditional programs fall short.  
+2. **Foundational ideas:** Mechanics of machine learning, the neuron, and linear perceptrons.  
+3. **Initial mathematical formulation:** Formal definition of weights, parameter vector \(\theta\), feed‑forward network structure, and the softmax output layer.  
+
+This sequence moves the reader from the overarching purpose of the book to the concrete mathematical building blocks needed to train a neural network.",10.239,"[1, 11, 26]","[5, 29, 25, 47]",0,0.0,False,N/A,N/A,N/A,N/A,
+q020,How does the author explain moving from a single neuron classification to multi-class and multi-label outputs?,multi_chunk,dev,"Single neuron linear combinations are extended into vectors and matrices, allowing output vectors where multiple elements can be activated simultaneously, such as [1, 1] for images containing both cats and dogs.","The author says that to go beyond a single‑neuron (binary) decision you replace the single output with a **softmax output layer** that contains one neuron for each possible class.  
+Each neuron computes a logit \(z_i\); the softmax then converts these logits into normalized probabilities  
+
+\[
+y_i=\frac{e^{z_i}}{\sum_j e^{z_j}},
+\]
+
+so that all the outputs sum to 1.  
+Because the probabilities are jointly normalized, a **strong** prediction will have one entry close to 1 and the rest near 0, while a **weak** prediction will spread the probability mass over several entries. This formulation lets the network produce multi‑class (one‑of‑many) or multi‑label (multiple likely classes) outputs instead of a single binary decision.",9.188,"[25, 26]","[29, 103, 23, 21]",0,0.0,False,N/A,N/A,N/A,N/A,
+q021,How does the discussion of nonlinear complexity in biological brains lead to the necessity of training parameter vectors?,multi_chunk,dev,"Because biological cognition is deeply nonlinear, artificial networks require multi-layer parameters, motivating Chapter 2's algorithms for discovering weight parameters from empirical training data.","The passage explains that the brain’s massive, highly nonlinear network of neurons gives rise to extremely complex patterns of activity.  Simple linear models (like a linear perceptron) cannot capture those patterns, so more sophisticated, nonlinear models are required.  In order for such models to represent the intricate relationships found in biological brains, their internal weights and biases—the **parameter vector θ**—must be tuned so that the model’s predictions match the data.  This tuning is done through **optimization** (e.g., gradient descent), which iteratively adjusts the parameters to minimize error.  Thus, the discussion of the brain’s nonlinear complexity directly motivates the need to **train parameter vectors** in artificial neural networks.",7.309,"[21, 31]","[21, 20, 29, 79]",1,1.0,False,N/A,N/A,N/A,N/A,
+q024,What is the chemical composition of lunar regolith collected by the Apollo 11 mission?,unanswerable,dev,I could not find the answer in the given documents.,I could not find the answer in the given documents.,6.662,[],"[9, 13, 116, 17]",N/A,N/A,True,N/A,N/A,N/A,N/A,
+q025,How does the CRISPR-Cas9 enzyme recognize targeted DNA sequences for gene editing?,unanswerable,dev,I could not find the answer in the given documents.,I could not find the answer in the given documents.,4.517,[],"[148, 231, 257, 209]",N/A,N/A,True,N/A,N/A,N/A,N/A,
+q026,What are the core ingredients required to bake a traditional French chocolate soufflé?,unanswerable,dev,I could not find the answer in the given documents.,I could not find the answer in the given documents.,7.464,[],"[208, 164, 13, 100]",N/A,N/A,True,N/A,N/A,N/A,N/A,
+q027,In what year was the Treaty of Westphalia signed ending the European wars of religion?,unanswerable,dev,I could not find the answer in the given documents.,I could not find the answer in the given documents.,3.009,[],"[13, 154, 5, 12]",N/A,N/A,True,N/A,N/A,N/A,N/A,
+q028,What consensus algorithm does the original Bitcoin protocol use to validate blocks?,unanswerable,dev,I could not find the answer in the given documents.,I could not find the answer in the given documents.,6.496,[],"[46, 17, 255, 276]",N/A,N/A,True,N/A,N/A,N/A,N/A,

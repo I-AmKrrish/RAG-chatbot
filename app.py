@@ -1,3 +1,4 @@
+import html
 import os
 import shutil
 import streamlit as st
@@ -9,6 +10,8 @@ from langchain_mistralai import MistralAIEmbeddings
 from langchain_groq import ChatGroq
 from langchain_community.vectorstores import Chroma
 from langchain_core.prompts import ChatPromptTemplate
+
+from rag_pipeline import Pipeline, build_retriever
 
 # Load environment variables
 load_dotenv()
@@ -91,7 +94,7 @@ def clean_text(text):
 @st.cache_resource
 def get_models():
     embedding_model = MistralAIEmbeddings()
-    llm = ChatGroq(model="openai/gpt-oss-120b", groq_api_key=os.getenv("GROQ_API_KEY"))
+    llm = ChatGroq(model="openai/gpt-oss-120b", groq_api_key=os.getenv("GROQ_API_KEY"), temperature=0)
     return embedding_model, llm
 
 embedding_model, llm = get_models()
@@ -115,6 +118,14 @@ with st.sidebar:
     
     # DB Directory text input
     db_directory = st.text_input("Database Directory", value="chroma_db")
+
+    # Retrieval Engine switcher
+    retrieval_mode = st.radio(
+        "Retrieval Engine",
+        options=["Hybrid + Re-ranking", "Standard MMR"],
+        index=0,
+        help="Hybrid combines BM25 keyword search, Chroma vector search, and local FlashRank cross-encoder re-ranking.",
+    )
     
     # File Uploader
     uploaded_file = st.file_uploader("Upload Knowledge Source", type=["pdf"], label_visibility="collapsed")
@@ -196,20 +207,24 @@ if uploaded_file and process_btn:
 
 # Handle Existing DB Loading Trigger
 if load_btn:
-    if os.path.exists(db_directory):
+    sqlite_path = os.path.join(db_directory, "chroma.sqlite3")
+    if os.path.isdir(db_directory) and os.path.exists(sqlite_path):
         st.session_state.db_ready = True
         st.session_state.document_name = "Loaded from Local Path"
         st.rerun()
     else:
-        st.sidebar.error("Directory not found!")
+        st.sidebar.error("Valid Chroma database not found at that directory!")
 
 # Render Chat History or Empty State Dashboard
 if st.session_state.db_ready:
     # Set up retriever
     vectorstore = Chroma(persist_directory=db_directory, embedding_function=embedding_model)
-    retriever = vectorstore.as_retriever(
-        search_type="mmr", 
-        search_kwargs={"k": 4, "fetch_k": 10, "lambda_mult": 0.5}
+    mode_key = "hybrid" if retrieval_mode == "Hybrid + Re-ranking" else "mmr"
+    retriever = build_retriever(
+        vectorstore=vectorstore,
+        retrieval_mode=mode_key,
+        k=4,
+        fetch_k=10,
     )
     
     prompt_template = ChatPromptTemplate.from_messages([
@@ -221,10 +236,11 @@ if st.session_state.db_ready:
     chat_container = st.container()
     with chat_container:
         for idx, msg in enumerate(st.session_state.messages):
+            safe_content = html.escape(msg["content"]).replace("\n", "<br>")
             if msg["role"] == "user":
-                st.markdown(f'<div class="user-bubble">{msg["content"]}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="user-bubble">{safe_content}</div>', unsafe_allow_html=True)
             else:
-                st.markdown(f'<div class="ai-bubble"><b>RAG Response:</b><br>{msg["content"]}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="ai-bubble"><b>RAG Response:</b><br>{safe_content}</div>', unsafe_allow_html=True)
                 # Expandable sources directly attached underneath the specific response block
                 if "sources" in msg:
                     with st.expander("📄 View verified context references", expanded=False):
@@ -233,25 +249,20 @@ if st.session_state.db_ready:
 
     # Fixed bottom chat input form interface
     if query := st.chat_input("Type a message to Rag..."):
-        # Append User Message
-        st.session_state.messages.append({"role": "user", "content": query})
-        
-        # Get response chunks from database
-        docs = retriever.invoke(query)
-        context_str = "\n\n".join([doc.page_content for doc in docs])
-        sources_list = [doc.page_content for doc in docs]
-        
-        # Run standard LLM Chain execution 
-        final_prompt = prompt_template.invoke({"context": context_str, "question": query})
-        response = llm.invoke(final_prompt)
-        
-        # Save Assistant reply metadata structured with exact context blocks
-        st.session_state.messages.append({
-            "role": "assistant", 
-            "content": response.content,
-            "sources": sources_list
-        })
-        st.rerun()
+        pipeline = Pipeline(retriever=retriever, llm=llm, prompt_template=prompt_template)
+        with st.spinner("Searching documents and generating response..."):
+            result = pipeline.answer(query)
+
+        if result.get("error"):
+            st.error(f"Error generating response: {result['error']}")
+        else:
+            st.session_state.messages.append({"role": "user", "content": query})
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": result["answer"],
+                "sources": result["contexts"],
+            })
+            st.rerun()
 else:
     # Beautiful empty placeholder landing layout
     st.markdown("<br>" * 3, unsafe_allow_html=True)

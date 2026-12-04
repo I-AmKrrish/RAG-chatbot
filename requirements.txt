@@ -118,6 +118,13 @@ datasets==5.1.0
 pytest==9.2.0
 
 # =========================
+# Retrieval & Reranking
+# =========================
+rank-bm25==0.2.2
+flashrank==0.2.10
+huggingface-hub>=2.4.0
+
+# =========================
 # Tokenizers & Acceleration
 # =========================
 accelerate

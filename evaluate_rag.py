@@ -78,6 +78,7 @@ def run_evaluation(
     fetch_k: int = 10,
     lambda_mult: float = 0.5,
     chunk_size: int = 1000,
+    skip_ragas: bool = False,
 ):
     # Rule 2 / Acceptance 3: Validate Keys
     groq_key = os.getenv("GROQ_API_KEY")
@@ -100,6 +101,7 @@ def run_evaluation(
     print("RAG EVALUATION STARTUP")
     print(f"  Run Label:      {label}")
     print(f"  Split:          {split}")
+    print(f"  Search Type:    {search_type}")
     print(f"  Chat Model:     {chat_model_name}")
     print(f"  Judge Provider: {prov}")
     print(f"  Judge Model:    {judge_model_name}")
@@ -142,22 +144,25 @@ def run_evaluation(
         model=chat_model_name
     )
 
-    # 3. Setup Judge
-    judge_llm = get_judge_llm(provider=prov, model=judge_model_name)
-    judge_embeddings = get_judge_embeddings()
-    ragas_llm = LangchainLLMWrapper(judge_llm)
-    ragas_embed = LangchainEmbeddingsWrapper(judge_embeddings)
+    # 3. Setup Judge (unless --skip-ragas is set)
+    if not skip_ragas:
+        judge_llm = get_judge_llm(provider=prov, model=judge_model_name)
+        judge_embeddings = get_judge_embeddings()
+        ragas_llm = LangchainLLMWrapper(judge_llm)
+        ragas_embed = LangchainEmbeddingsWrapper(judge_embeddings)
 
-    metrics_dict = {
-        "faithfulness": faithfulness,
-        "answer_relevancy": answer_relevancy,
-        "context_precision": context_precision,
-        "context_recall": context_recall,
-    }
-    for m in metrics_dict.values():
-        m.llm = ragas_llm
-        if hasattr(m, "embeddings"):
-            m.embeddings = ragas_embed
+        metrics_dict = {
+            "faithfulness": faithfulness,
+            "answer_relevancy": answer_relevancy,
+            "context_precision": context_precision,
+            "context_recall": context_recall,
+        }
+        for m in metrics_dict.values():
+            m.llm = ragas_llm
+            if hasattr(m, "embeddings"):
+                m.embeddings = ragas_embed
+    else:
+        metrics_dict = {}
 
     sleep_seconds = float(os.getenv("EVAL_SLEEP_SECONDS", "2"))
 
@@ -199,8 +204,8 @@ def run_evaluation(
             "context_recall": None,
         }
 
-        # Exclude pipeline errors from RAGAS scoring
-        if not err and answer:
+        # Exclude pipeline errors or --skip-ragas from RAGAS scoring
+        if not skip_ragas and not err and answer:
             sample = SingleTurnSample(
                 user_input=q_text,
                 response=answer,
@@ -311,18 +316,29 @@ def run_evaluation(
         "mean_context_recall": mean_recall,
         "k": k,
         "chunk_size": chunk_size,
+        "search_type": search_type,
         "chat_model": chat_model_name,
         "judge_model": f"{prov}:{judge_model_name}",
     }
 
-    # Append to results/runs.csv
+    # Append to results/runs.csv (upgrade header if search_type column is missing)
     runs_file = "results/runs.csv"
-    runs_exists = os.path.exists(runs_file)
-    with open(runs_file, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(summary.keys()))
-        if not runs_exists:
+    fieldnames = list(summary.keys())
+    if os.path.exists(runs_file):
+        with open(runs_file, "r", encoding="utf-8") as f:
+            existing_rows = list(csv.DictReader(f))
+        for r in existing_rows:
+            r.setdefault("search_type", "mmr")
+        existing_rows.append(summary)
+        with open(runs_file, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
-        writer.writerow(summary)
+            writer.writerows(existing_rows)
+    else:
+        with open(runs_file, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerow(summary)
     print(f"Run summary appended to: {runs_file}")
 
     # 7. Print formatted summary table to console
@@ -339,6 +355,7 @@ def run_evaluation(
     print(f"Answer Relevancy:      {summary['mean_answer_relevancy']:.4f}")
     print(f"Context Precision:     {summary['mean_context_precision']:.4f}")
     print(f"Context Recall:        {summary['mean_context_recall']:.4f}")
+    print(f"Search Type:           {summary['search_type']}")
     print(f"Models:                Chat={chat_model_name} | Judge={summary['judge_model']}")
     print("=" * 75 + "\n")
 
@@ -353,6 +370,8 @@ if __name__ == "__main__":
     parser.add_argument("--persist-dir", type=str, default="chroma_db", help="Path to Chroma vector database")
     parser.add_argument("--dataset", type=str, default="eval_dataset.json", help="Path to evaluation dataset")
     parser.add_argument("--judge-provider", type=str, default=None, choices=["gemini", "mistral"], help="Judge LLM provider")
+    parser.add_argument("--search-type", type=str, default="mmr", choices=["mmr", "similarity", "hybrid"], help="Retrieval mode")
+    parser.add_argument("--skip-ragas", action="store_true", help="Skip RAGAS LLM-as-judge scoring and run deterministic metrics only")
     args = parser.parse_args()
 
     run_evaluation(
@@ -362,5 +381,7 @@ if __name__ == "__main__":
         persist_dir=args.persist_dir,
         dataset_path=args.dataset,
         judge_provider=args.judge_provider,
+        search_type=args.search_type,
+        skip_ragas=args.skip_ragas,
     )
 

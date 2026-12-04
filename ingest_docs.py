@@ -92,16 +92,20 @@ def main():
     chunks = splitter.split_documents(docs)
     print(f"Created {len(chunks)} chunks.")
     
-    # 3. Create or rebuild Chroma DB
-    if os.path.exists(PERSIST_DIR):
-        print(f"Removing old vector database at '{PERSIST_DIR}'...")
-        try:
-            shutil.rmtree(PERSIST_DIR)
-        except Exception as e:
-            print(f"Warning: Failed to delete old DB directory: {e}. Attempting to overwrite.")
-            
-    print("Creating new Chroma vector store...")
+    # 3. Create or rebuild Chroma DB safely (avoid Windows SQLite file lock errors)
     embedding_model = MistralAIEmbeddings()
+    if os.path.exists(PERSIST_DIR):
+        print(f"Clearing old vector collection at '{PERSIST_DIR}'...")
+        try:
+            existing_vs = Chroma(persist_directory=PERSIST_DIR, embedding_function=embedding_model)
+            existing_vs.delete_collection()
+        except Exception:
+            try:
+                shutil.rmtree(PERSIST_DIR)
+            except Exception as e:
+                print(f"Warning: Failed to clear old DB directory: {e}. Attempting to overwrite.")
+
+    print("Creating new Chroma vector store...")
     
     try:
         vectorstore = Chroma.from_documents(

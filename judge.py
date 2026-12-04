@@ -50,7 +50,8 @@ def get_judge_llm(provider: str = None, model: str = None):
         return ChatMistralAI(
             model=mod,
             mistral_api_key=mistral_api_key,
-            temperature=0
+            temperature=0,
+            max_retries=2,
         )
 
 

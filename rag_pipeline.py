@@ -1,6 +1,9 @@
+import logging
 import os
+import re
 import time
 from pathlib import Path
+from typing import List
 from dotenv import load_dotenv
 
 # Safe environment loading without logging secrets
@@ -10,6 +13,120 @@ from langchain_mistralai import MistralAIEmbeddings
 from langchain_community.vectorstores import Chroma
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.documents import Document
+from langchain_core.retrievers import BaseRetriever
+from langchain_core.callbacks import CallbackManagerForRetrieverRun
+from langchain_community.retrievers import BM25Retriever
+from langchain_community.document_compressors.flashrank_rerank import FlashrankRerank
+from langchain_classic.retrievers import EnsembleRetriever, ContextualCompressionRetriever
+
+logger = logging.getLogger(__name__)
+
+
+def _tokenize_bm25(text: str) -> List[str]:
+    """Sanitize text into lowercase alphanumeric tokens for safe BM25 indexing/querying."""
+    if not text:
+        return []
+    return re.findall(r"[a-zA-Z0-9]+", text.lower())
+
+
+class FallbackCompressionRetriever(BaseRetriever):
+    """Wraps ContextualCompressionRetriever with graceful fallback to base candidates."""
+
+    base_retriever: BaseRetriever
+    compression_retriever: ContextualCompressionRetriever
+    top_n: int = 4
+
+    def _get_relevant_documents(
+        self,
+        query: str,
+        *,
+        run_manager: CallbackManagerForRetrieverRun,
+    ) -> List[Document]:
+        if not query or not query.strip():
+            return []
+
+        raw_docs = self.base_retriever.invoke(query)
+        if not raw_docs:
+            return []
+
+        try:
+            compressed = self.compression_retriever.base_compressor.compress_documents(
+                raw_docs, query
+            )
+            return list(compressed)[: self.top_n]
+        except Exception as exc:
+            logger.warning(
+                "FlashRank re-ranking failed (%s); falling back to raw ensemble candidates.",
+                exc,
+            )
+            return list(raw_docs)[: self.top_n]
+
+
+def build_bm25_retriever_from_chroma(vectorstore, k: int = 10) -> BM25Retriever:
+    """Construct an in-memory BM25Retriever directly from ChromaDB chunks (1:1 parity)."""
+    data = vectorstore.get()
+    raw_texts = data.get("documents") or []
+    raw_metadatas = data.get("metadatas") or [{} for _ in raw_texts]
+
+    docs: List[Document] = []
+    for idx, text in enumerate(raw_texts):
+        meta = raw_metadatas[idx] if idx < len(raw_metadatas) and raw_metadatas[idx] else {}
+        docs.append(Document(page_content=text or "", metadata=dict(meta)))
+
+    if not docs:
+        docs = [Document(page_content="", metadata={})]
+
+    return BM25Retriever.from_documents(
+        docs,
+        k=k,
+        preprocess_func=_tokenize_bm25,
+    )
+
+
+def build_retriever(
+    vectorstore,
+    retrieval_mode: str = "hybrid",
+    k: int = 4,
+    fetch_k: int = 10,
+    lambda_mult: float = 0.5,
+    reranker_model: str = "ms-marco-TinyBERT-L-2-v2",
+) -> BaseRetriever:
+    """Build a retriever supporting 'hybrid' (BM25 + Dense + FlashRank), 'mmr', or 'similarity'."""
+    if retrieval_mode == "hybrid":
+        bm25_retriever = build_bm25_retriever_from_chroma(vectorstore, k=fetch_k)
+        dense_retriever = vectorstore.as_retriever(
+            search_type="similarity",
+            search_kwargs={"k": fetch_k},
+        )
+        ensemble_retriever = EnsembleRetriever(
+            retrievers=[bm25_retriever, dense_retriever],
+            weights=[0.5, 0.5],
+        )
+        compressor = FlashrankRerank(model=reranker_model, top_n=k)
+        compression_retriever = ContextualCompressionRetriever(
+            base_compressor=compressor,
+            base_retriever=ensemble_retriever,
+        )
+        return FallbackCompressionRetriever(
+            base_retriever=ensemble_retriever,
+            compression_retriever=compression_retriever,
+            top_n=k,
+        )
+    elif retrieval_mode == "mmr":
+        return vectorstore.as_retriever(
+            search_type="mmr",
+            search_kwargs={
+                "k": k,
+                "fetch_k": fetch_k,
+                "lambda_mult": lambda_mult,
+            },
+        )
+    else:
+        return vectorstore.as_retriever(
+            search_type="similarity",
+            search_kwargs={"k": k},
+        )
 
 
 class Pipeline:
@@ -109,20 +226,13 @@ def build_pipeline(
         embedding_function=embedding_model
     )
 
-    if search_type == "mmr":
-        retriever = vectorstore.as_retriever(
-            search_type="mmr",
-            search_kwargs={
-                "k": k,
-                "fetch_k": fetch_k,
-                "lambda_mult": lambda_mult,
-            }
-        )
-    else:
-        retriever = vectorstore.as_retriever(
-            search_type="similarity",
-            search_kwargs={"k": k}
-        )
+    retriever = build_retriever(
+        vectorstore=vectorstore,
+        retrieval_mode=search_type,
+        k=k,
+        fetch_k=fetch_k,
+        lambda_mult=lambda_mult,
+    )
 
     llm = ChatGroq(
         model=model,
