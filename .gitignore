@@ -10,3 +10,5 @@ claude_docs/
 skills-lock.json
 chat_history.db
 chat_history.db-*
+frontend/node_modules/
+frontend/.next/

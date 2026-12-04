@@ -1,27 +1,26 @@
-# DocMind — AI Document Chat
+# DocMind — Editorial Research Workspace
 
-DocMind is a Retrieval-Augmented Generation (RAG) chatbot and evaluation suite that lets you upload PDF documents, index them into a local ChromaDB vector store, and ask questions grounded strictly in retrieved context.
+DocMind is a Retrieval-Augmented Generation (RAG) research workspace built with **Next.js + React + Tailwind CSS** (`frontend/`), a **FastAPI** backend (`api.py`), **LangChain**, **ChromaDB**, **Mistral AI Embeddings**, **FlashRank**, and **Groq**.
 
-## How It Works
-1. **Ingest**: PDFs (and Markdown/text docs) are loaded, cleaned (`UTF-8` surrogate sanitization), and split into chunks (`chunk_size=1000`, `chunk_overlap=100`).
-2. **Embed & Store**: Chunks are embedded using **Mistral AI Embeddings** and stored in **ChromaDB** (`chroma_db/`).
-3. **Retrieve**: Relevant chunks are retrieved using **MMR** search (`k=4`, `fetch_k=10`, `lambda_mult=0.5`) or similarity search.
-4. **Generate**: **Groq** (`openai/gpt-oss-120b` by default) generates an answer strictly from the retrieved context, with automatic refusal when the answer is not present.
-
-## Tech Stack
-- **LangChain** — document loading, text splitting, prompt templates, and RAG pipeline
-- **Groq** (`langchain-groq`) — fast LLM inference (`openai/gpt-oss-120b`)
-- **Mistral AI** (`langchain-mistralai`) — embeddings (and optional fallback judge)
-- **ChromaDB** — local persistent vector store
-- **Streamlit** — web UI with PDF upload, DB loader, chat interface, and source chunk viewer
-- **RAGAS & Pytest** — deterministic retrieval/refusal metrics + LLM-as-judge evaluation
+## Architecture
+- **Frontend (`frontend/`)**: Next.js App Router + React + Tailwind CSS implementing the `DESIGN.md` Editorial Research Workspace (`300px` Left Workspace Rail, sticky Top Context Bar, `820px` centered Conversational Canvas, multi-PDF drag-and-drop upload, Knowledge Scope filter, Hybrid/MMR engine switcher, and SQLite Thread History).
+- **Backend (`api.py`)**: FastAPI REST API wrapping `rag_pipeline.py`, `chat_memory.py`, `ingest_docs.py`, and `metrics_deterministic.py`.
+- **Retrieval & Grounding (`rag_pipeline.py`)**: Hybrid search combining in-memory `BM25Retriever` (1:1 ChromaDB parity) + dense Chroma vector search (`EnsembleRetriever`) + local `FlashrankRerank` (`ms-marco-TinyBERT-L-2-v2`) with graceful fallback, bounded multi-turn history, and strict out-of-domain refusals.
+- **Persistent Memory (`chat_memory.py`)**: Local SQLite store (`chat_history.db`) for conversation threads and source chunk citations.
 
 ## Running the App
-> **Note (Windows):** Because the project folder name contains a space, invoke tools via `python -m`:
 
+### 1. Start the FastAPI Backend (port `8000`)
 ```bash
-.venv\Scripts\python.exe -m streamlit run app.py
+.venv\Scripts\python.exe -m uvicorn api:app --reload --port 8000
 ```
+
+### 2. Start the Next.js Frontend (port `3000`)
+```bash
+cd frontend
+npm run dev
+```
+Open `http://localhost:3000` in your browser (`/api/*` requests proxy automatically to `http://127.0.0.1:8000`).
 
 ### Other Entrypoints
 - **Ingest local documents** (`document_loaders/` & `claude_docs/`):
@@ -30,18 +29,18 @@ DocMind is a Retrieval-Augmented Generation (RAG) chatbot and evaluation suite t
   ```
 - **Run unit tests**:
   ```bash
-  .venv\Scripts\python.exe -m pytest -v
+  .venv\Scripts\python.exe -m pytest tests/ -v
   ```
 - **Run RAG evaluation** (against `eval_dataset.json`):
   ```bash
-  .venv\Scripts\python.exe evaluate_rag.py --label baseline_dev --split dev --judge-provider mistral
+  .venv\Scripts\python.exe evaluate_rag.py --label hybrid_dev --split dev --search-type hybrid --skip-ragas
   ```
-- **Run ablation experiments** (`chunking`, `k`, `search`):
+- **Legacy Streamlit UI** (optional fallback):
   ```bash
-  .venv\Scripts\python.exe run_experiments.py --preset chunking --judge-provider mistral
+  .venv\Scripts\python.exe -m streamlit run app.py
   ```
 
 ## Environment Variables (`.env`)
-- `GROQ_API_KEY` — required for Groq chat inference
-- `MISTRAL_API_KEY` — required for Mistral embeddings (and Mistral judge)
+- `GROQ_API_KEY` — required for Groq chat inference (`openai/gpt-oss-120b`)
+- `MISTRAL_API_KEY` — required for Mistral embeddings (and optional Mistral judge)
 - `GOOGLE_API_KEY` — optional, for Gemini judge (`JUDGE_PROVIDER=gemini`)
