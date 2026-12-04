@@ -19,83 +19,247 @@ from rag_pipeline import (
 )
 from chat_memory import ChatMemoryStore
 from ingest_docs import tag_document_metadata
+from metrics_deterministic import refusal_detected
 
 # Load environment variables
 load_dotenv()
 
 # Page configuration
-st.set_page_config(page_title="RAG Chatbot", page_icon="🤖", layout="wide")
+st.set_page_config(
+    page_title="DocMind — Editorial Research Workspace",
+    page_icon="📖",
+    layout="wide",
+)
 
-# --- Custom Premium CSS Styling ---
+# --- DESIGN.md Editorial Research Workspace Styling ---
 st.markdown("""
     <style>
-    /* Main background and font styling */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    /* Primary Workspace Canvas & Typography */
     .stApp {
-        background-color: #0F172A;
-        color: #F8FAFC;
+        background-color: #0B1120;
+        color: #F1F5F9;
+        font-family: 'Inter', sans-serif;
     }
-    
-    /* Sidebar styling override */
+
+    .main .block-container {
+        max-width: 860px;
+        padding-top: 1.5rem;
+        padding-bottom: 5rem;
+    }
+
+    /* Left Workspace Rail (Sidebar) */
     section[data-testid="stSidebar"] {
+        background-color: #111827 !important;
+        border-right: 1px solid #293548;
+    }
+
+    section[data-testid="stSidebar"] .stMarkdown h1,
+    section[data-testid="stSidebar"] .stMarkdown h2,
+    section[data-testid="stSidebar"] .stMarkdown h3 {
+        color: #F1F5F9;
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* Form Inputs & Selectboxes */
+    div[data-baseweb="input"],
+    div[data-baseweb="select"] > div {
         background-color: #1E293B !important;
-        border-right: 1px solid #334155;
+        border: 1px solid #293548 !important;
+        border-radius: 6px !important;
+        color: #F1F5F9 !important;
     }
-    
-    /* Input elements style */
-    div[data-baseweb="input"] {
-        background-color: #0F172A !important;
-        border: 1px solid #475569 !important;
-        border-radius: 8px !important;
+
+    /* Top Context Bar */
+    .top-context-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background-color: #111827;
+        border: 1px solid #293548;
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin-bottom: 20px;
     }
-    
-    /* Modern chat bubbles */
-    .user-bubble {
-        background: linear-gradient(135deg, #2563EB, #1D4ED8);
-        color: white;
-        padding: 14px 18px;
-        border-radius: 16px 16px 2px 16px;
-        margin: 10px 0;
-        max-width: 80%;
-        margin-left: auto;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+    .top-context-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #F1F5F9;
+        margin: 0;
     }
-    
-    .ai-bubble {
+
+    .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .context-pill {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        font-weight: 500;
+        color: #F1F5F9;
         background-color: #1E293B;
-        color: #E2E8F0;
-        padding: 14px 18px;
-        border-radius: 16px 16px 16px 2px;
-        margin: 10px 0;
-        max-width: 80%;
-        border: 1px solid #334155;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border: 1px solid #293548;
+        border-radius: 9999px;
+        padding: 4px 10px;
     }
-    
+
+    .context-pill-cobalt {
+        color: #3B82F6;
+    }
+
+    .context-pill-emerald {
+        color: #10B981;
+    }
+
+    /* Message Stream */
+    .user-bubble {
+        background-color: #1D4ED8;
+        color: #FFFFFF;
+        font-family: 'Inter', sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        padding: 12px 16px;
+        border-radius: 16px 16px 4px 16px;
+        margin: 12px 0;
+        max-width: 72%;
+        margin-left: auto;
+    }
+
+    .ai-bubble {
+        background-color: #131C2E;
+        color: #F1F5F9;
+        font-family: 'Inter', sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        padding: 16px 20px;
+        border-radius: 8px;
+        margin: 12px 0 8px 0;
+        border: 1px solid #293548;
+        border-left: 3px solid #3B82F6;
+    }
+
+    .ai-bubble.refusal {
+        border-left: 3px solid #F59E0B;
+    }
+
+    .ai-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .ai-label {
+        color: #3B82F6;
+        letter-spacing: 0.2px;
+        text-transform: uppercase;
+    }
+
+    .refusal-badge {
+        font-family: 'Inter', sans-serif;
+        font-size: 12px;
+        font-weight: 500;
+        color: #FFDDB8;
+        background-color: #472A00;
+        border: 1px solid #F59E0B;
+        border-radius: 6px;
+        padding: 2px 8px;
+    }
+
+    /* Source Chips */
+    .source-chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .source-chip {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        font-weight: 500;
+        color: #F1F5F9;
+        background-color: #1E293B;
+        border: 1px solid #293548;
+        border-radius: 6px;
+        padding: 4px 8px;
+    }
+
+    /* Hero Onboarding Card */
+    .hero-card {
+        background-color: #111827;
+        border: 1px solid #293548;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 16px;
+    }
+
+    .hero-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #F1F5F9;
+        margin: 0 0 8px 0;
+    }
+
+    .hero-body {
+        font-size: 15px;
+        line-height: 1.6;
+        color: #94A3B8;
+        margin: 0;
+    }
+
     /* Buttons */
-    .stButton>button {
-        width: 100%;
+    .stButton > button {
         border-radius: 8px !important;
-        font-weight: 600 !important;
-        transition: all 0.2s ease;
+        font-family: 'Inter', sans-serif !important;
+        font-weight: 500 !important;
+        transition: all 120ms ease-out;
     }
-    
-    /* Custom status badge */
-    .status-badge {
-        background-color: #059669;
-        color: white;
-        padding: 4px 12px;
-        border-radius: 50px;
-        font-size: 0.75rem;
-        font-weight: bold;
+
+    /* Status Badges */
+    .status-badge-ready {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        font-weight: 500;
+        background-color: #003824;
+        color: #6FFBBE;
+        border: 1px solid #10B981;
+        padding: 4px 10px;
+        border-radius: 9999px;
         display: inline-block;
-        margin-top: 5px;
+    }
+
+    .status-badge-empty {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        font-weight: 500;
+        background-color: #68000A;
+        color: #FFDAD7;
+        border: 1px solid #EF4444;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        display: inline-block;
+    }
+
+    code, pre {
+        font-family: 'JetBrains Mono', monospace !important;
     }
     </style>
 """, unsafe_allow_html=True)
 
-# Helper function to clean text data
+
 def clean_text(text):
     return text.encode("utf-8", errors="surrogatepass").decode("utf-8", errors="ignore")
+
 
 # --- Resource Caching ---
 @st.cache_resource
@@ -103,6 +267,7 @@ def get_models():
     embedding_model = MistralAIEmbeddings()
     llm = ChatGroq(model="openai/gpt-oss-120b", groq_api_key=os.getenv("GROQ_API_KEY"), temperature=0)
     return embedding_model, llm
+
 
 @st.cache_resource
 def get_memory_store():
@@ -152,11 +317,15 @@ if "db_ready" not in st.session_state:
     st.session_state.db_ready = False
 if "document_name" not in st.session_state:
     st.session_state.document_name = "None"
+if "pending_prompt" not in st.session_state:
+    st.session_state.pending_prompt = None
 
-# --- SIDEBAR INTERFACE ---
+# --- LEFT WORKSPACE RAIL (Sidebar) ---
 with st.sidebar:
-    st.title("🤖 Rag chatbot")
-    if st.button("+ New Chat", type="secondary"):
+    st.markdown("### 📖 DocMind")
+    st.caption("Editorial Research Workspace")
+
+    if st.button("+ New Chat", type="primary", use_container_width=True):
         new_id = memory_store.create_session(
             title="New Chat", document_name=st.session_state.document_name
         )
@@ -166,6 +335,7 @@ with st.sidebar:
 
     # Persistent Chat History Thread Selector
     sessions = memory_store.list_sessions(limit=30)
+    active_thread_title = "New Chat"
     if sessions:
         session_ids = [s["id"] for s in sessions]
         session_labels = {
@@ -176,8 +346,9 @@ with st.sidebar:
             if st.session_state.session_id in session_ids
             else 0
         )
+        active_thread_title = sessions[current_idx]["title"]
         selected_id = st.selectbox(
-            "Chat History",
+            "Thread History",
             options=session_ids,
             index=current_idx,
             format_func=lambda sid: session_labels.get(sid, sid),
@@ -186,21 +357,19 @@ with st.sidebar:
             st.session_state.session_id = selected_id
             st.session_state.messages = memory_store.get_messages(selected_id)
             st.rerun()
-        
+
     st.markdown("---")
-    
-    # DB Directory text input
+    st.markdown("#### Knowledge Library")
+
     db_directory = st.text_input("Database Directory", value="chroma_db")
 
-    # Retrieval Engine switcher
     retrieval_mode = st.radio(
         "Retrieval Engine",
         options=["Hybrid + Re-ranking", "Standard MMR"],
         index=0,
         help="Hybrid combines BM25 keyword search, Chroma vector search, and local FlashRank cross-encoder re-ranking.",
     )
-    
-    # File Uploader (supports multi-PDF batch uploads)
+
     uploaded_files = st.file_uploader(
         "Upload Knowledge Source",
         type=["pdf"],
@@ -208,23 +377,22 @@ with st.sidebar:
         label_visibility="collapsed",
     )
     append_mode = st.checkbox(
-        "Append to existing library",
+        "Append to library",
         value=False,
         help="Add uploaded PDFs to the current database instead of replacing it.",
     )
-    
-    # Side-by-side action buttons
+
     col1, col2 = st.columns(2)
     with col1:
         process_btn = st.button("⚡ Process", type="primary", use_container_width=True)
     with col2:
         load_btn = st.button("📂 Load DB", type="secondary", use_container_width=True)
-        
-    st.markdown("---")
 
     # Document-level Knowledge Scope Filter
     selected_doc_filter = None
+    selected_scope_label = "All Documents"
     active_vectorstore = None
+    indexed_docs = []
     if st.session_state.db_ready and os.path.exists(os.path.join(db_directory, "chroma.sqlite3")):
         active_vectorstore = get_vectorstore(db_directory, st.session_state.db_version)
         indexed_docs = get_doc_catalog(db_directory, st.session_state.db_version)
@@ -236,27 +404,34 @@ with st.sidebar:
                 index=0,
                 help="Search across the entire library or filter to a single document.",
             )
+            selected_scope_label = selected_scope
             if selected_scope != "All Documents":
                 match = next(d for d in indexed_docs if d["doc_name"] == selected_scope)
                 selected_doc_filter = {match["filter_key"]: match["filter_value"]}
-        
-    # Status Indicators
-    st.markdown("### System Status")
+
+    st.markdown("---")
+    st.markdown("#### System Status")
     if st.session_state.db_ready:
-        st.markdown(f'<div class="status-badge">● READY</div>', unsafe_allow_html=True)
-        st.caption(f"Active file: `{st.session_state.document_name}`")
+        doc_count_txt = f"{len(indexed_docs)} docs indexed" if indexed_docs else st.session_state.document_name
+        st.markdown(
+            f'<div class="status-badge-ready">● READY · {html.escape(doc_count_txt)}</div>',
+            unsafe_allow_html=True,
+        )
     else:
-        st.markdown(f'<div class="status-badge" style="background-color: #DC2626;">● NO DATABASE</div>', unsafe_allow_html=True)
-        
+        st.markdown(
+            '<div class="status-badge-empty">● NO INDEX LOADED</div>',
+            unsafe_allow_html=True,
+        )
+
     st.markdown("<br>", unsafe_allow_html=True)
     c_clear, c_del = st.columns(2)
     with c_clear:
-        if st.button("🗑️ Clear chat", use_container_width=True):
+        if st.button("Clear chat", use_container_width=True):
             memory_store.clear_session(st.session_state.session_id)
             st.session_state.messages = []
             st.rerun()
     with c_del:
-        if st.button("✖ Delete thread", use_container_width=True):
+        if st.button("Delete thread", use_container_width=True):
             memory_store.delete_session(st.session_state.session_id)
             remaining = memory_store.list_sessions(limit=1)
             if remaining:
@@ -267,16 +442,26 @@ with st.sidebar:
                 st.session_state.messages = []
             st.rerun()
 
-    st.caption("Powered by Groq + Mistral AI Embeddings + ChromaDB")
+    st.caption("ChromaDB · FlashRank · Groq · SQLite")
 
-# --- MAIN CHAT INTERFACE ---
-# Title Banner
-st.markdown("<h2 style='color: #F8FAFC; margin-bottom: 0;'>RAG Knowledge Agent</h2>", unsafe_allow_html=True)
-st.caption("Ask questions directly against your uploaded vector database contexts.")
+# --- TOP CONTEXT BAR ---
+engine_short = "Hybrid + Re-rank" if retrieval_mode == "Hybrid + Re-ranking" else "Standard MMR"
+st.markdown(
+    f"""
+    <div class="top-context-bar">
+        <div class="top-context-title">{html.escape(active_thread_title)}</div>
+        <div class="pill-row">
+            <span class="context-pill"><span class="context-pill-cobalt">Scope:</span> {html.escape(selected_scope_label)}</span>
+            <span class="context-pill"><span class="context-pill-emerald">Engine:</span> {html.escape(engine_short)}</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 # Handle DB Processing Trigger
 if uploaded_files and process_btn:
-    with st.spinner(f"Indexing {len(uploaded_files)} PDF(s) to database..."):
+    with st.spinner(f"Parsing, chunking, and indexing {len(uploaded_files)} PDF(s)..."):
         try:
             temp_dir = "temp_uploads"
             os.makedirs(temp_dir, exist_ok=True)
@@ -303,7 +488,6 @@ if uploaded_files and process_btn:
                 chunks = splitter.split_documents(all_docs)
 
                 if not append_mode and os.path.exists(db_directory):
-                    # Safely clear previous vectors without deleting locked sqlite files on Windows
                     try:
                         existing_vs = Chroma(persist_directory=db_directory, embedding_function=embedding_model)
                         existing_vs.delete_collection()
@@ -326,7 +510,7 @@ if uploaded_files and process_btn:
                 else:
                     st.session_state.document_name = f"Library ({len(uploaded_names)} added)"
                 st.rerun()
-            
+
         except Exception as e:
             st.error(f"Error indexing: {e}")
 
@@ -341,9 +525,8 @@ if load_btn:
     else:
         st.sidebar.error("Valid Chroma database not found at that directory!")
 
-# Render Chat History or Empty State Dashboard
+# --- MAIN WORKSPACE ---
 if st.session_state.db_ready:
-    # Set up retriever (reusing cached vectorstore and BM25 index)
     vectorstore = active_vectorstore or get_vectorstore(db_directory, st.session_state.db_version)
     mode_key = "hybrid" if retrieval_mode == "Hybrid + Re-ranking" else "mmr"
     cached_bm25 = None
@@ -360,37 +543,87 @@ if st.session_state.db_ready:
         doc_filter=selected_doc_filter,
         bm25_retriever=cached_bm25,
     )
-    
+
     prompt_template = ChatPromptTemplate.from_messages([
         ("system", "You are a helpful AI assistant. Use ONLY the provided context to answer the question. If the answer is not in the context, say: 'I could not find the answer in the given documents'"),
         ("human", "Recent Conversation:\n{chat_history}\n\nContext:\n{context}\n\nQuestion: {question}")
     ])
 
-    # Dynamic Chat Container
-    chat_container = st.container()
-    with chat_container:
-        for idx, msg in enumerate(st.session_state.messages):
-            safe_content = html.escape(msg["content"]).replace("\n", "<br>")
-            if msg["role"] == "user":
-                st.markdown(f'<div class="user-bubble">{safe_content}</div>', unsafe_allow_html=True)
-            else:
-                st.markdown(f'<div class="ai-bubble"><b>RAG Response:</b><br>{safe_content}</div>', unsafe_allow_html=True)
-                # Expandable sources directly attached underneath the specific response block
-                if "sources" in msg:
-                    with st.expander("📄 View verified context references", expanded=False):
-                        for s_idx, source in enumerate(msg["sources"]):
-                            if isinstance(source, dict):
-                                doc_lbl = source.get("doc_name", "Document")
-                                page_lbl = source.get("page", "?")
-                                text_lbl = source.get("text", "")
-                                st.markdown(f"**Chunk {s_idx + 1} — `{doc_lbl}` (p. {page_lbl}):**\n```\n{text_lbl}\n```")
-                            else:
-                                st.markdown(f"**Chunk {s_idx + 1}:**\n```\n{source}\n```")
+    # Onboarding Hero & Starter Chips when thread is empty
+    if not st.session_state.messages:
+        st.markdown(
+            """
+            <div class="hero-card">
+                <h2 class="hero-title">Strictly Grounded Document Research</h2>
+                <p class="hero-body">
+                    Every DocMind answer is synthesized exclusively from your indexed PDF chunks with verifiable
+                    page citations. Out-of-domain queries trigger a strict boundary refusal instead of guessing.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        s_col1, s_col2, s_col3 = st.columns(3)
+        with s_col1:
+            if st.button("Summarize main architecture", use_container_width=True):
+                st.session_state.pending_prompt = "Summarize the main architecture described in the documents."
+        with s_col2:
+            if st.button("Key equations & definitions", use_container_width=True):
+                st.session_state.pending_prompt = "List the key equations or formal definitions in the documents."
+        with s_col3:
+            if st.button("Compare core concepts", use_container_width=True):
+                st.session_state.pending_prompt = "Compare the core concepts discussed across the indexed documents."
 
-    # Fixed bottom chat input form interface
-    if query := st.chat_input("Type a message to Rag..."):
+    # Message Stream
+    for msg in st.session_state.messages:
+        safe_content = html.escape(msg["content"]).replace("\n", "<br>")
+        if msg["role"] == "user":
+            st.markdown(f'<div class="user-bubble">{safe_content}</div>', unsafe_allow_html=True)
+        else:
+            is_refusal = refusal_detected(msg["content"])
+            bubble_cls = "ai-bubble refusal" if is_refusal else "ai-bubble"
+            header_html = (
+                '<div class="ai-header">'
+                '<span class="refusal-badge">Strict Refusal · Out of Domain</span>'
+                "</div>"
+                if is_refusal
+                else '<div class="ai-header"><span class="ai-label">DocMind · Grounded Answer</span></div>'
+            )
+            st.markdown(
+                f'<div class="{bubble_cls}">{header_html}{safe_content}</div>',
+                unsafe_allow_html=True,
+            )
+
+            if "sources" in msg and msg["sources"]:
+                n_chunks = len(msg["sources"])
+                with st.expander(f"Verified Sources ({n_chunks} chunks)", expanded=False):
+                    chips = []
+                    for source in msg["sources"]:
+                        if isinstance(source, dict):
+                            d_lbl = html.escape(str(source.get("doc_name", "Document")))
+                            p_lbl = html.escape(str(source.get("page", "?")))
+                            chips.append(f'<span class="source-chip">{d_lbl} · p. {p_lbl}</span>')
+                    if chips:
+                        st.markdown(
+                            f'<div class="source-chip-row">{"".join(chips)}</div>',
+                            unsafe_allow_html=True,
+                        )
+                    for s_idx, source in enumerate(msg["sources"]):
+                        if isinstance(source, dict):
+                            doc_lbl = source.get("doc_name", "Document")
+                            page_lbl = source.get("page", "?")
+                            text_lbl = source.get("text", "")
+                            st.markdown(f"**Chunk {s_idx + 1} · `{doc_lbl}` · Page {page_lbl}**\n```\n{text_lbl}\n```")
+                        else:
+                            st.markdown(f"**Chunk {s_idx + 1}:**\n```\n{source}\n```")
+
+    # Handle chat input or starter-chip prompt
+    typed_query = st.chat_input("Ask a grounded question across your PDFs (Enter to send)...")
+    query = typed_query or st.session_state.pending_prompt
+    if query:
+        st.session_state.pending_prompt = None
         pipeline = Pipeline(retriever=retriever, llm=llm, prompt_template=prompt_template)
-        with st.spinner("Searching documents and generating response..."):
+        with st.spinner(f"Retrieving via {engine_short} and generating grounded answer..."):
             result = pipeline.answer(query, chat_history=st.session_state.messages)
 
         if result.get("error"):
@@ -412,6 +645,15 @@ if st.session_state.db_ready:
             })
             st.rerun()
 else:
-    # Beautiful empty placeholder landing layout
-    st.markdown("<br>" * 3, unsafe_allow_html=True)
-    st.info("👋 Workspace Idle. To start, please upload a knowledge book PDF or load an existing path vector index via the sidebar panels.")
+    st.markdown(
+        """
+        <div class="hero-card">
+            <h2 class="hero-title">Workspace Idle — Load or Index a Knowledge Source</h2>
+            <p class="hero-body">
+                Upload one or more PDFs in the left workspace rail and click <b>⚡ Process</b>, or click
+                <b>📂 Load DB</b> to connect to an existing ChromaDB index (e.g., <code>chroma_db</code>).
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
