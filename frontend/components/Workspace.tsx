@@ -29,6 +29,10 @@ import type {
   IndexedDocument,
   RetrievalMode,
 } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Sidebar } from "./Sidebar";
 import { SourceAccordion } from "./SourceAccordion";
 
@@ -250,14 +254,20 @@ export function Workspace() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E293B] border border-[#293548] font-mono text-[12px] text-[#F1F5F9]">
+            <Badge
+              variant="outline"
+              className="gap-1.5 px-2.5 py-1 rounded-full bg-[#1E293B] border-[#293548] font-mono text-[12px] text-[#F1F5F9] font-normal"
+            >
               <FolderOpen className="w-3.5 h-3.5 text-[#3B82F6]" />
               Scope: {selectedScope}
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E293B] border border-[#293548] font-mono text-[12px] text-[#F1F5F9]">
+            </Badge>
+            <Badge
+              variant="outline"
+              className="hidden sm:inline-flex gap-1.5 px-2.5 py-1 rounded-full bg-[#1E293B] border-[#293548] font-mono text-[12px] text-[#F1F5F9] font-normal"
+            >
               <Zap className="w-3.5 h-3.5 text-[#10B981]" />
               Engine: {retrievalMode === "hybrid" ? "Hybrid + Re-rank" : "Standard MMR"}
-            </span>
+            </Badge>
           </div>
         </header>
 
@@ -271,7 +281,7 @@ export function Workspace() {
 
           {messages.length === 0 ? (
             <section className="flex flex-col gap-6 my-auto py-6">
-              <div className="rounded-xl bg-[#111827] border border-[#293548] p-6 flex flex-col gap-3">
+              <Card className="rounded-xl bg-[#111827] border-[#293548] p-6 gap-3 shadow-none">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#10B981]" />
                   <h2 className="text-[18px] font-semibold text-[#F1F5F9]">
@@ -284,16 +294,22 @@ export function Workspace() {
                   DocMind enforces a strict boundary refusal instead of guessing.
                 </p>
                 {dbReady ? (
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#003824] border border-[#10B981] text-[#6FFBBE] font-mono text-[12px] w-fit">
+                  <Badge
+                    variant="outline"
+                    className="gap-2 px-3 py-1.5 rounded-md bg-[#003824] border-[#10B981] text-[#6FFBBE] font-mono text-[12px] w-fit font-normal"
+                  >
                     <span className="w-2 h-2 rounded-full bg-[#10B981]" />
                     Vector store ready · {documents.length} PDF(s) indexed in ChromaDB
-                  </div>
+                  </Badge>
                 ) : (
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#68000A] border border-[#EF4444] text-[#FFDAD7] font-mono text-[12px] w-fit">
+                  <Badge
+                    variant="outline"
+                    className="gap-2 px-3 py-1.5 rounded-md bg-[#68000A] border-[#EF4444] text-[#FFDAD7] font-mono text-[12px] w-fit font-normal"
+                  >
                     No database loaded — drop PDFs in the left rail to begin
-                  </div>
+                  </Badge>
                 )}
-              </div>
+              </Card>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {STARTER_PROMPTS.map((item) => {
@@ -383,7 +399,7 @@ export function Workspace() {
                 </div>
               )}
               <div className="flex items-center gap-2">
-                <input
+                <Input
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -393,16 +409,17 @@ export function Workspace() {
                       ? "Ask a grounded question across your PDFs (Enter to send)..."
                       : "Upload PDFs in the sidebar to enable chat..."
                   }
-                  className="flex-1 bg-transparent border-0 px-3 py-2 text-[15px] text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none disabled:opacity-50"
+                  className="flex-1 bg-transparent border-0 shadow-none focus-visible:ring-0 px-3 py-2 text-[15px] text-[#F1F5F9] placeholder:text-[#94A3B8]"
                 />
-                <button
+                <Button
                   type="submit"
+                  size="icon"
                   disabled={!dbReady || isQuerying || !input.trim()}
                   aria-label="Send query"
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white cursor-pointer shrink-0"
                 >
                   <ArrowUp className="w-4 h-4" />
-                </button>
+                </Button>
               </div>
             </form>
           </div>

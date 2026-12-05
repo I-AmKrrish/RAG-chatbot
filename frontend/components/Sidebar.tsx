@@ -1,14 +1,11 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import {
-  BookOpen,
-  Plus,
-  Upload,
-  Trash2,
-  X,
-  RotateCcw,
-} from "lucide-react";
+import { BookOpen, Plus, Upload, Trash2, X, RotateCcw } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import type { ChatSession, IndexedDocument, RetrievalMode } from "@/lib/types";
 
 interface SidebarProps {
@@ -82,34 +79,40 @@ export function Sidebar({
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
+            <Button
               type="button"
+              size="sm"
               onClick={onNewChat}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12px] font-medium transition-colors duration-150 cursor-pointer"
+              className="rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-8 px-3 text-[12px] cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Chat</span>
-            </button>
-            <button
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              New Chat
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onCloseMobile}
               aria-label="Close sidebar"
-              className="lg:hidden inline-flex items-center justify-center w-7 h-7 rounded-md text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#1E293B]"
+              className="lg:hidden h-7 w-7 text-[#94A3B8] hover:text-[#F1F5F9]"
             >
               <X className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Knowledge Library Panel */}
-        <section className="flex flex-col gap-3 rounded-lg bg-[#1E293B] border border-[#293548] p-3">
+        <Card className="bg-[#1E293B] border-[#293548] p-3 gap-3 shadow-none">
           <div className="flex items-center justify-between">
             <h2 className="text-[12px] font-medium text-[#94A3B8]">
               Knowledge Library
             </h2>
-            <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[#111827] border border-[#293548] text-[#94A3B8] tabular-nums">
+            <Badge
+              variant="outline"
+              className="font-mono text-[11px] bg-[#111827] border-[#293548] text-[#94A3B8] tabular-nums"
+            >
               {documents.length} PDF{documents.length === 1 ? "" : "s"}
-            </span>
+            </Badge>
           </div>
 
           {/* Drag & Drop Multi-PDF Uploader */}
@@ -153,23 +156,20 @@ export function Sidebar({
             />
           </div>
 
-          {/* Append to Library Toggle */}
-          <label className="flex items-center justify-between cursor-pointer select-none">
-            <span className="text-[13px] text-[#F1F5F9]">Append to library</span>
-            <input
-              type="checkbox"
+          {/* Append to Library Switch */}
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="append-switch"
+              className="text-[13px] text-[#F1F5F9] cursor-pointer"
+            >
+              Append to library
+            </label>
+            <Switch
+              id="append-switch"
               checked={appendMode}
-              onChange={(e) => setAppendMode(e.target.checked)}
-              className="sr-only peer"
+              onCheckedChange={setAppendMode}
             />
-            <span className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-[#111827] border border-[#293548] peer-checked:bg-[#2563EB] peer-checked:border-[#2563EB] transition-colors">
-              <span
-                className={`inline-block h-3.5 w-3.5 rounded-full bg-[#F1F5F9] transition-transform ${
-                  appendMode ? "translate-x-4" : "translate-x-0.5"
-                }`}
-              />
-            </span>
-          </label>
+          </div>
 
           {/* Knowledge Scope Selector */}
           <div className="flex flex-col gap-1">
@@ -234,7 +234,7 @@ export function Sidebar({
               </button>
             </div>
           </div>
-        </section>
+        </Card>
 
         {/* Thread History */}
         <section className="flex flex-col gap-2">
@@ -276,17 +276,19 @@ export function Sidebar({
                         {sess.updated_at?.slice(0, 10)}
                       </span>
                     </div>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
                       aria-label="Delete thread"
                       onClick={(e) => {
                         e.stopPropagation();
                         onDeleteSession(sess.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 inline-flex items-center justify-center w-6 h-6 rounded text-[#94A3B8] hover:text-[#EF4444] hover:bg-[#1E293B] transition-opacity cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 h-6 w-6 text-[#94A3B8] hover:text-[#EF4444] hover:bg-[#1E293B] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 </li>
               );
@@ -324,10 +326,7 @@ export function Sidebar({
       <div className="hidden lg:block h-screen sticky top-0">{content}</div>
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/60"
-            onClick={onCloseMobile}
-          />
+          <div className="fixed inset-0 bg-black/60" onClick={onCloseMobile} />
           <div className="relative z-50 h-full">{content}</div>
         </div>
       )}
