@@ -71,7 +71,14 @@ MISTRAL_API_KEY=your_mistral_api_key
 GOOGLE_API_KEY=your_google_api_key   # Optional: for Gemini RAGAS judge
 ```
 
-### 2. Start the FastAPI Backend (Port `8000`)
+### 2. Quick Start (Backend + Frontend Together)
+```powershell
+.\start_dev.ps1
+```
+
+Or start them in separate terminals:
+
+### 2a. Start the FastAPI Backend (Port `8000`)
 ```bash
 .venv\Scripts\python.exe -m uvicorn api:app --reload --port 8000
 ```
