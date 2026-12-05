@@ -1,6 +1,8 @@
 import type {
   ChatMessage,
   ChatSession,
+  EvalQuestionRow,
+  EvalRun,
   IndexedDocument,
   RetrievalMode,
   SourceDoc,
@@ -101,4 +103,14 @@ export function sendChatQuery(params: {
       filter_value: params.filterValue || null,
     }),
   });
+}
+
+export function fetchEvaluations() {
+  return apiFetch<{ runs: EvalRun[] }>("/api/evaluations");
+}
+
+export function fetchEvaluationDetail(label: string) {
+  return apiFetch<{ label: string; questions: EvalQuestionRow[] }>(
+    `/api/evaluations/${encodeURIComponent(label)}`
+  );
 }

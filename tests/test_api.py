@@ -91,3 +91,17 @@ def test_documents_and_chat_endpoints(tmp_path, monkeypatch):
         assert body["is_refusal"] is False
         assert body["source_docs"][0]["page"] == 4
         assert body["session"]["title"] == "How do GRUs work?"
+
+
+def test_evaluation_endpoints():
+    client = TestClient(api.app)
+    res = client.get("/api/evaluations")
+    assert res.status_code == 200
+    runs = res.json()["runs"]
+    assert len(runs) >= 1
+    first_label = runs[0]["label"]
+
+    detail_res = client.get(f"/api/evaluations/{first_label}")
+    assert detail_res.status_code == 200
+    assert detail_res.json()["label"] == first_label
+    assert len(detail_res.json()["questions"]) >= 1

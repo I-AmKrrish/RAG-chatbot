@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
   FolderOpen,
@@ -9,15 +11,21 @@ import {
   Loader2,
   Menu,
   ShieldAlert,
-  Sigma,
   ShieldCheck,
+  Sigma,
+  TrendingUp,
   Zap,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   clearSession,
   createSession,
   deleteSession,
   fetchDocuments,
+  fetchEvaluations,
   fetchSessionDetail,
   fetchSessions,
   ingestPdfs,
@@ -26,31 +34,28 @@ import {
 import type {
   ChatMessage,
   ChatSession,
+  EvalRun,
   IndexedDocument,
   RetrievalMode,
 } from "@/lib/types";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Sidebar } from "./Sidebar";
 import { SourceAccordion } from "./SourceAccordion";
 
 const STARTER_PROMPTS = [
   {
-    title: "Summarize main architecture",
+    title: "Summarize architecture",
     desc: "Map out layers, gating mechanisms, and data flow.",
     prompt: "Summarize the main architecture described in the documents.",
     icon: Layers,
   },
   {
-    title: "List key equations & definitions",
+    title: "Key equations & terms",
     desc: "Extract formal notation and parameter definitions.",
     prompt: "List the key equations or formal definitions in the documents.",
     icon: Sigma,
   },
   {
-    title: "Compare concepts across docs",
+    title: "Compare core concepts",
     desc: "Cross-reference findings across indexed papers.",
     prompt: "Compare the core concepts discussed across the indexed documents.",
     icon: GitCompare,
@@ -71,22 +76,27 @@ export function Workspace() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [latestRun, setLatestRun] = useState<EvalRun | null>(null);
 
   const [input, setInput] = useState("");
   const [isQuerying, setIsQuerying] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  // Initial load: documents + sessions
   useEffect(() => {
     async function init() {
       try {
-        const [docRes, sessRes] = await Promise.all([
+        const [docRes, sessRes, evalRes] = await Promise.all([
           fetchDocuments("chroma_db"),
           fetchSessions(30),
+          fetchEvaluations().catch(() => ({ runs: [] })),
         ]);
         setDbReady(docRes.db_ready);
         setDocuments(docRes.documents);
+
+        if (evalRes.runs.length > 0) {
+          setLatestRun(evalRes.runs[evalRes.runs.length - 1]);
+        }
 
         if (sessRes.sessions.length > 0) {
           setSessions(sessRes.sessions);
@@ -216,7 +226,12 @@ export function Workspace() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#0B1120] text-[#F1F5F9]">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+      className="min-h-screen flex bg-[#0B1120] text-[#F1F5F9]"
+    >
       <Sidebar
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
@@ -234,6 +249,7 @@ export function Workspace() {
         onDeleteSession={(id) => void handleDeleteSession(id)}
         onUploadPdfs={handleUploadPdfs}
         isIndexing={isIndexing}
+        latestRun={latestRun}
       />
 
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
@@ -280,7 +296,12 @@ export function Workspace() {
           )}
 
           {messages.length === 0 ? (
-            <section className="flex flex-col gap-6 my-auto py-6">
+            <motion.section
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="flex flex-col gap-6 my-auto py-6"
+            >
               <Card className="rounded-xl bg-[#111827] border-[#293548] p-6 gap-3 shadow-none">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#10B981]" />
@@ -311,73 +332,132 @@ export function Workspace() {
                 )}
               </Card>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {STARTER_PROMPTS.map((item) => {
                   const Icon = item.icon;
                   return (
-                    <button
+                    <motion.button
                       key={item.title}
                       type="button"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.98 }}
                       disabled={!dbReady || isQuerying}
                       onClick={() => void submitQuery(item.prompt)}
-                      className="text-left rounded-lg bg-[#111827] border border-[#293548] p-4 hover:bg-[#263349] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer flex flex-col gap-1.5"
+                      className="text-left rounded-lg bg-[#111827] border border-[#293548] p-4 hover:bg-[#263349] hover:border-[#3B82F6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer flex flex-col gap-1.5"
                     >
                       <div className="flex items-center gap-2">
                         <Icon className="w-4 h-4 text-[#3B82F6] shrink-0" />
-                        <span className="text-[14px] font-semibold text-[#F1F5F9]">
+                        <span className="text-[13px] font-semibold text-[#F1F5F9]">
                           {item.title}
                         </span>
                       </div>
-                      <p className="text-[13px] text-[#94A3B8]">{item.desc}</p>
-                    </button>
+                      <p className="text-[12px] text-[#94A3B8]">{item.desc}</p>
+                    </motion.button>
                   );
                 })}
+
+                <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
+                  <Link
+                    href="/evaluation"
+                    className="h-full rounded-lg bg-[#131C2E] border border-[#293548] p-4 hover:bg-[#263349] hover:border-[#10B981] transition-colors flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-[#10B981] shrink-0" />
+                      <span className="text-[13px] font-semibold text-[#F1F5F9]">
+                        Evaluate Quality
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-[#94A3B8]">
+                      Track Hit@4, MRR, and RAGAS analytics.
+                    </p>
+                  </Link>
+                </motion.div>
               </div>
-            </section>
+            </motion.section>
           ) : (
             <section className="flex flex-col gap-6">
-              {messages.map((msg, idx) => {
-                if (msg.role === "user") {
+              <AnimatePresence initial={false}>
+                {messages.map((msg, idx) => {
+                  if (msg.role === "user") {
+                    return (
+                      <motion.div
+                        key={`u-${idx}`}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.18, ease: "easeOut" }}
+                        className="flex justify-end"
+                      >
+                        <div className="max-w-[72%] rounded-2xl rounded-br-sm bg-[#1D4ED8] text-white px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap">
+                          {msg.content}
+                        </div>
+                      </motion.div>
+                    );
+                  }
+
+                  const refusal = isRefusalText(msg.content);
                   return (
-                    <div key={idx} className="flex justify-end">
-                      <div className="max-w-[72%] rounded-2xl rounded-br-sm bg-[#1D4ED8] text-white px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap">
-                        {msg.content}
-                      </div>
-                    </div>
-                  );
-                }
-
-                const refusal = isRefusalText(msg.content);
-                return (
-                  <div key={idx} className="flex flex-col gap-2.5">
-                    <article
-                      className={`rounded-lg bg-[#131C2E] border border-[#293548] p-5 flex flex-col gap-3 border-l-[3px] ${
-                        refusal ? "border-l-[#F59E0B]" : "border-l-[#3B82F6]"
-                      }`}
+                    <motion.div
+                      key={`a-${idx}`}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.22, ease: "easeOut" }}
+                      className="flex flex-col gap-2.5"
                     >
-                      <header className="flex items-center justify-between gap-2">
-                        {refusal ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#472A00] border border-[#F59E0B] text-[#FFDDB8] text-[12px] font-medium">
-                            <ShieldAlert className="w-3.5 h-3.5" />
-                            Strict Refusal · Out of Domain
-                          </span>
-                        ) : (
-                          <span className="text-[12px] font-medium text-[#3B82F6] uppercase tracking-wider">
-                            DocMind · Grounded Answer
-                          </span>
-                        )}
-                      </header>
-                      <div className="text-[15px] leading-relaxed text-[#F1F5F9] whitespace-pre-wrap">
-                        {msg.content}
-                      </div>
-                    </article>
+                      <article
+                        className={`rounded-lg bg-[#131C2E] border border-[#293548] p-5 flex flex-col gap-3 border-l-[3px] ${
+                          refusal ? "border-l-[#F59E0B]" : "border-l-[#3B82F6]"
+                        }`}
+                      >
+                        <header className="flex items-center justify-between gap-2">
+                          {refusal ? (
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#472A00] border border-[#F59E0B] text-[#FFDDB8] text-[12px] font-medium">
+                              <ShieldAlert className="w-3.5 h-3.5" />
+                              Strict Refusal · Out of Domain
+                            </span>
+                          ) : (
+                            <span className="text-[12px] font-medium text-[#3B82F6] uppercase tracking-wider">
+                              DocMind · Grounded Answer
+                            </span>
+                          )}
+                        </header>
+                        <div className="text-[15px] leading-relaxed text-[#F1F5F9] whitespace-pre-wrap">
+                          {msg.content}
+                        </div>
+                      </article>
 
-                    {msg.sources && msg.sources.length > 0 && (
-                      <SourceAccordion sources={msg.sources} />
-                    )}
-                  </div>
-                );
-              })}
+                      {msg.sources && msg.sources.length > 0 && (
+                        <SourceAccordion sources={msg.sources} />
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+
+              {/* Animated Retrieval Loading Card */}
+              <AnimatePresence>
+                {isQuerying && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    className="rounded-lg bg-[#131C2E] border border-[#293548] border-l-[3px] border-l-[#3B82F6] p-4 flex items-center gap-3"
+                  >
+                    <Loader2 className="w-4 h-4 text-[#3B82F6] animate-spin shrink-0" />
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-mono text-[12px] text-[#F1F5F9]">
+                        Retrieving via{" "}
+                        {retrievalMode === "hybrid"
+                          ? "BM25 + Dense + FlashRank"
+                          : "Standard MMR"}
+                        ...
+                      </span>
+                      <span className="font-mono text-[11px] text-[#94A3B8]">
+                        Synthesizing grounded response with page citations
+                      </span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </section>
           )}
 
@@ -390,14 +470,6 @@ export function Workspace() {
               }}
               className="rounded-xl bg-[#111827]/90 backdrop-blur-md border border-[#293548] p-2 flex flex-col gap-1.5"
             >
-              {isQuerying && (
-                <div className="flex items-center gap-2 px-3 pt-1">
-                  <Loader2 className="w-3.5 h-3.5 text-[#3B82F6] animate-spin" />
-                  <span className="font-mono text-[12px] text-[#3B82F6]">
-                    Retrieving via {retrievalMode === "hybrid" ? "Hybrid + FlashRank" : "Standard MMR"}...
-                  </span>
-                </div>
-              )}
               <div className="flex items-center gap-2">
                 <Input
                   type="text"
@@ -411,20 +483,22 @@ export function Workspace() {
                   }
                   className="flex-1 bg-transparent border-0 shadow-none focus-visible:ring-0 px-3 py-2 text-[15px] text-[#F1F5F9] placeholder:text-[#94A3B8]"
                 />
-                <Button
-                  type="submit"
-                  size="icon"
-                  disabled={!dbReady || isQuerying || !input.trim()}
-                  aria-label="Send query"
-                  className="w-9 h-9 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white cursor-pointer shrink-0"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                </Button>
+                <motion.div whileTap={{ scale: 0.92 }}>
+                  <Button
+                    type="submit"
+                    size="icon"
+                    disabled={!dbReady || isQuerying || !input.trim()}
+                    aria-label="Send query"
+                    className="w-9 h-9 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white cursor-pointer shrink-0"
+                  >
+                    <ArrowUp className="w-4 h-4" />
+                  </Button>
+                </motion.div>
               </div>
             </form>
           </div>
         </main>
       </div>
-    </div>
+    </motion.div>
   );
 }

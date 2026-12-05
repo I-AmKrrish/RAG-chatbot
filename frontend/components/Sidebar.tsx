@@ -1,12 +1,27 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { BookOpen, Plus, Upload, Trash2, X, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import {
+  BarChart3,
+  BookOpen,
+  MessageSquare,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import type { ChatSession, IndexedDocument, RetrievalMode } from "@/lib/types";
+import type {
+  ChatSession,
+  EvalRun,
+  IndexedDocument,
+  RetrievalMode,
+} from "@/lib/types";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -25,6 +40,7 @@ interface SidebarProps {
   onDeleteSession: (id: string) => void;
   onUploadPdfs: (files: File[], append: boolean) => Promise<void>;
   isIndexing: boolean;
+  latestRun?: EvalRun | null;
 }
 
 export function Sidebar({
@@ -44,6 +60,7 @@ export function Sidebar({
   onDeleteSession,
   onUploadPdfs,
   isIndexing,
+  latestRun,
 }: SidebarProps) {
   const [appendMode, setAppendMode] = useState(true);
   const [dragActive, setDragActive] = useState(false);
@@ -61,7 +78,7 @@ export function Sidebar({
 
   const content = (
     <aside className="flex flex-col justify-between h-full bg-[#111827] border-r border-[#293548] w-[300px] shrink-0">
-      <div className="flex flex-col gap-5 p-4 overflow-y-auto">
+      <div className="flex flex-col gap-4 p-4 overflow-y-auto">
         {/* Brand Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -101,6 +118,25 @@ export function Sidebar({
           </div>
         </div>
 
+        {/* Shared Workspace Navigation */}
+        <nav aria-label="Workspace views" className="flex flex-col gap-1">
+          <Link
+            href="/"
+            aria-current="page"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#002E6A] text-[#D8E2FF] border border-[#3B82F6] text-[13px] font-medium transition-colors"
+          >
+            <MessageSquare className="w-4 h-4 text-[#3B82F6]" />
+            <span>Research Workspace</span>
+          </Link>
+          <Link
+            href="/evaluation"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#263349] text-[13px] font-medium transition-colors"
+          >
+            <BarChart3 className="w-4 h-4" />
+            <span>Evaluation &amp; Analytics</span>
+          </Link>
+        </nav>
+
         {/* Knowledge Library Panel */}
         <Card className="bg-[#1E293B] border-[#293548] p-3 gap-3 shadow-none">
           <div className="flex items-center justify-between">
@@ -115,7 +151,6 @@ export function Sidebar({
             </Badge>
           </div>
 
-          {/* Drag & Drop Multi-PDF Uploader */}
           <div
             role="button"
             tabIndex={0}
@@ -156,7 +191,6 @@ export function Sidebar({
             />
           </div>
 
-          {/* Append to Library Switch */}
           <div className="flex items-center justify-between">
             <label
               htmlFor="append-switch"
@@ -171,7 +205,6 @@ export function Sidebar({
             />
           </div>
 
-          {/* Knowledge Scope Selector */}
           <div className="flex flex-col gap-1">
             <label
               htmlFor="scope-select"
@@ -196,7 +229,6 @@ export function Sidebar({
             </select>
           </div>
 
-          {/* Retrieval Engine Segmented Toggle */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
               <span className="text-[12px] font-medium text-[#94A3B8]">
@@ -235,6 +267,37 @@ export function Sidebar({
             </div>
           </div>
         </Card>
+
+        {/* RAG Evaluation Mini Summary */}
+        {latestRun && (
+          <Card className="bg-[#131C2E] border-[#293548] p-3 gap-2 shadow-none">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium text-[#94A3B8] uppercase tracking-wider">
+                Latest Benchmark
+              </span>
+              <Link
+                href="/evaluation"
+                className="font-mono text-[11px] text-[#3B82F6] hover:underline"
+              >
+                Details →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded bg-[#111827] border border-[#293548] px-2.5 py-1.5">
+                <div className="font-mono text-[10px] text-[#94A3B8]">Hit@4</div>
+                <div className="font-mono text-[14px] font-medium text-[#10B981] tabular-nums">
+                  {(latestRun.mean_hit_rate * 100).toFixed(1)}%
+                </div>
+              </div>
+              <div className="rounded bg-[#111827] border border-[#293548] px-2.5 py-1.5">
+                <div className="font-mono text-[10px] text-[#94A3B8]">MRR</div>
+                <div className="font-mono text-[14px] font-medium text-[#3B82F6] tabular-nums">
+                  {latestRun.mean_mrr.toFixed(3)}
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
 
         {/* Thread History */}
         <section className="flex flex-col gap-2">

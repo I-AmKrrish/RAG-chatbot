@@ -1,4 +1,6 @@
 """FastAPI backend for the DocMind Next.js + React web application."""
+import csv
+import json
 import os
 import shutil
 from pathlib import Path
@@ -226,6 +228,87 @@ def clear_session(session_id: str):
 def delete_session(session_id: str):
     _memory_store.delete_session(session_id)
     return {"status": "deleted"}
+
+
+def _to_float(val: Any, default: float = 0.0) -> float:
+    try:
+        if val in (None, "", "N/A", "nan"):
+            return default
+        return float(val)
+    except (TypeError, ValueError):
+        return default
+
+
+def _to_int(val: Any, default: int = 0) -> int:
+    try:
+        if val in (None, "", "N/A"):
+            return default
+        return int(float(val))
+    except (TypeError, ValueError):
+        return default
+
+
+@app.get("/api/evaluations")
+def list_evaluations():
+    runs_path = Path("results/runs.csv")
+    if not runs_path.exists():
+        return {"runs": []}
+
+    with runs_path.open("r", encoding="utf-8") as f:
+        raw_rows = list(csv.DictReader(f))
+
+    runs = []
+    for r in raw_rows:
+        runs.append({
+            "label": r.get("label", ""),
+            "timestamp": r.get("timestamp", ""),
+            "split": r.get("split", "dev"),
+            "search_type": r.get("search_type", "mmr"),
+            "n_questions": _to_int(r.get("n_questions")),
+            "n_errors": _to_int(r.get("n_errors")),
+            "mean_latency": _to_float(r.get("mean_latency")),
+            "mean_hit_rate": _to_float(r.get("mean_hit_rate")),
+            "mean_mrr": _to_float(r.get("mean_mrr")),
+            "correct_refusal_rate": _to_float(r.get("correct_refusal_rate")),
+            "false_refusal_rate": _to_float(r.get("false_refusal_rate")),
+            "mean_faithfulness": _to_float(r.get("mean_faithfulness")),
+            "mean_answer_relevancy": _to_float(r.get("mean_answer_relevancy")),
+            "mean_context_precision": _to_float(r.get("mean_context_precision")),
+            "mean_context_recall": _to_float(r.get("mean_context_recall")),
+            "k": _to_int(r.get("k"), 4),
+            "chunk_size": _to_int(r.get("chunk_size"), 1000),
+            "chat_model": r.get("chat_model", ""),
+            "judge_model": r.get("judge_model", ""),
+        })
+    return {"runs": runs}
+
+
+@app.get("/api/evaluations/{label}")
+def get_evaluation_detail(label: str):
+    safe_label = Path(label).name
+    detail_path = Path("results") / f"{safe_label}_per_question.csv"
+    if not detail_path.exists():
+        raise HTTPException(status_code=404, detail=f"Per-question results not found for '{safe_label}'.")
+
+    with detail_path.open("r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+
+    questions = []
+    for r in rows:
+        questions.append({
+            "id": r.get("id", ""),
+            "question": r.get("question", ""),
+            "type": r.get("type", ""),
+            "split": r.get("split", ""),
+            "latency_seconds": _to_float(r.get("latency_seconds")),
+            "hit_rate": None if r.get("hit_rate") in ("N/A", "", None) else _to_float(r.get("hit_rate")),
+            "mrr": None if r.get("mrr") in ("N/A", "", None) else _to_float(r.get("mrr")),
+            "refusal_detected": str(r.get("refusal_detected", "")).lower() == "true",
+            "source_pages": json.loads(r.get("source_pages") or "[]"),
+            "retrieved_pages": json.loads(r.get("retrieved_pages") or "[]"),
+            "error": r.get("error", ""),
+        })
+    return {"label": safe_label, "questions": questions}
 
 
 @app.post("/api/chat")
