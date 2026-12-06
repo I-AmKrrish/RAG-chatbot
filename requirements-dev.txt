@@ -1,0 +1,33 @@
+-r requirements.txt
+
+# Evaluation & Testing
+ragas
+datasets==5.1.0
+pytest==9.2.0
+langchain-google-genai
+google-generativeai
+
+# Legacy UI & Local Experiments
+streamlit
+gradio
+pandas
+numpy
+scikit-learn
+
+# Local ML / Extended Loaders (not needed on Vercel)
+faiss-cpu
+sentence-transformers
+transformers
+torch
+accelerate
+bitsandbytes
+pdfplumber
+pymupdf
+python-docx
+unstructured
+openpyxl
+tiktoken
+nltk
+spacy
+jupyter
+ipykernel

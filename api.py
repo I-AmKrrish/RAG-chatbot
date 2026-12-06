@@ -40,7 +40,12 @@ app.add_middleware(
 )
 
 # --- Cached singletons & in-memory index caches ---
-_memory_store = ChatMemoryStore(db_path=os.getenv("CHAT_MEMORY_DB", "chat_history.db"))
+_IS_VERCEL = bool(os.getenv("VERCEL"))
+_DEFAULT_DB_DIR = "/tmp/chroma_db" if _IS_VERCEL else "chroma_db"
+_DEFAULT_MEMORY_DB = "/tmp/chat_history.db" if _IS_VERCEL else "chat_history.db"
+_DEFAULT_TEMP_DIR = "/tmp/temp_uploads" if _IS_VERCEL else "temp_uploads"
+
+_memory_store = ChatMemoryStore(db_path=os.getenv("CHAT_MEMORY_DB", _DEFAULT_MEMORY_DB))
 _embedding_model: Optional[MistralAIEmbeddings] = None
 _llm: Optional[ChatGroq] = None
 _vectorstore_cache: Dict[str, Chroma] = {}
@@ -72,6 +77,12 @@ def _get_models():
     return _embedding_model, _llm
 
 
+def _resolve_db_dir(db_dir: Optional[str]) -> str:
+    if not db_dir or (_IS_VERCEL and db_dir == "chroma_db"):
+        return _DEFAULT_DB_DIR
+    return db_dir
+
+
 def _db_exists(db_dir: str) -> bool:
     return os.path.isdir(db_dir) and os.path.exists(os.path.join(db_dir, "chroma.sqlite3"))
 
@@ -101,7 +112,7 @@ class CreateSessionRequest(BaseModel):
 class ChatRequest(BaseModel):
     session_id: str
     question: str = Field(..., min_length=1)
-    db_dir: str = "chroma_db"
+    db_dir: str = _DEFAULT_DB_DIR
     search_type: str = "hybrid"
     filter_key: Optional[str] = None
     filter_value: Optional[str] = None
@@ -109,17 +120,19 @@ class ChatRequest(BaseModel):
 
 # --- Endpoints ---
 @app.get("/api/health")
-def health(db_dir: str = "chroma_db"):
-    ready = _db_exists(db_dir)
-    doc_count = len(list_indexed_documents(_get_vectorstore(db_dir))) if ready else 0
-    return {"status": "ok", "db_ready": ready, "db_dir": db_dir, "doc_count": doc_count}
+def health(db_dir: str = _DEFAULT_DB_DIR):
+    resolved = _resolve_db_dir(db_dir)
+    ready = _db_exists(resolved)
+    doc_count = len(list_indexed_documents(_get_vectorstore(resolved))) if ready else 0
+    return {"status": "ok", "db_ready": ready, "db_dir": resolved, "doc_count": doc_count}
 
 
 @app.get("/api/documents")
-def get_documents(db_dir: str = "chroma_db"):
-    if not _db_exists(db_dir):
+def get_documents(db_dir: str = _DEFAULT_DB_DIR):
+    resolved = _resolve_db_dir(db_dir)
+    if not _db_exists(resolved):
         return {"db_ready": False, "documents": []}
-    vs = _get_vectorstore(db_dir)
+    vs = _get_vectorstore(resolved)
     docs = list_indexed_documents(vs)
     return {"db_ready": True, "documents": docs}
 
@@ -127,13 +140,14 @@ def get_documents(db_dir: str = "chroma_db"):
 @app.post("/api/ingest")
 async def ingest_pdfs(
     files: List[UploadFile] = File(...),
-    db_dir: str = Form("chroma_db"),
+    db_dir: str = Form(_DEFAULT_DB_DIR),
     append: bool = Form(False),
 ):
     if not files:
         raise HTTPException(status_code=400, detail="No PDF files provided.")
 
-    temp_dir = Path("temp_uploads")
+    resolved_dir = _resolve_db_dir(db_dir)
+    temp_dir = Path(_DEFAULT_TEMP_DIR)
     temp_dir.mkdir(parents=True, exist_ok=True)
     all_docs = []
     uploaded_names: List[str] = []
@@ -166,25 +180,25 @@ async def ingest_pdfs(
         chunks = splitter.split_documents(all_docs)
 
         emb, _ = _get_models()
-        _invalidate_cache(db_dir)
+        _invalidate_cache(resolved_dir)
 
-        if not append and os.path.exists(db_dir):
+        if not append and os.path.exists(resolved_dir):
             try:
-                existing_vs = Chroma(persist_directory=db_dir, embedding_function=emb)
+                existing_vs = Chroma(persist_directory=resolved_dir, embedding_function=emb)
                 existing_vs.delete_collection()
             except Exception:
                 try:
-                    shutil.rmtree(db_dir)
+                    shutil.rmtree(resolved_dir)
                 except Exception:
                     pass
 
         Chroma.from_documents(
             documents=chunks,
             embedding=emb,
-            persist_directory=db_dir,
+            persist_directory=resolved_dir,
         )
-        _invalidate_cache(db_dir)
-        catalog = list_indexed_documents(_get_vectorstore(db_dir))
+        _invalidate_cache(resolved_dir)
+        catalog = list_indexed_documents(_get_vectorstore(resolved_dir))
         return {
             "status": "indexed",
             "uploaded_files": uploaded_names,
@@ -317,7 +331,8 @@ def chat(payload: ChatRequest):
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
-    vs = _get_vectorstore(payload.db_dir)
+    resolved_dir = _resolve_db_dir(payload.db_dir)
+    vs = _get_vectorstore(resolved_dir)
     _, llm = _get_models()
 
     doc_filter = (
@@ -329,7 +344,7 @@ def chat(payload: ChatRequest):
 
     cached_bm25 = None
     if mode == "hybrid":
-        cache_key = (payload.db_dir, payload.filter_key or "", payload.filter_value or "")
+        cache_key = (resolved_dir, payload.filter_key or "", payload.filter_value or "")
         if cache_key not in _bm25_cache:
             _bm25_cache[cache_key] = build_bm25_retriever_from_chroma(
                 vs, k=10, doc_filter=doc_filter

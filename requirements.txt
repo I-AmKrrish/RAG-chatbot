@@ -1,143 +1,27 @@
-# =========================
-# Core LLM / AI Frameworks
-# =========================
+# Production Runtime Dependencies (FastAPI + RAG Pipeline)
+fastapi
+uvicorn
+pydantic
+python-dotenv
+python-multipart
+
+# LangChain & Retrieval
 langchain
 langchain-core
 langchain-community
 langchain-text-splitters
-langgraph
-
-# =========================
-# Google Gemini
-# =========================
-langchain-google-genai
-google-generativeai
-
-# =========================
-# Mistral AI
-# =========================
-langchain-mistralai
-mistralai
-
-# =========================
-# Groq
-# =========================
-langchain-groq
-groq
-
-# =========================
-# Vector Databases
-# =========================
-chromadb
+langchain-classic
 langchain-chroma==1.2.0
-faiss-cpu
-
-# =========================
-# Embedding Models
-# =========================
-sentence-transformers
-transformers
-torch
-
-# =========================
-# Document Loaders
-# =========================
-pypdf
-pdfplumber
-pymupdf
-python-docx
-unstructured
-openpyxl
-
-# =========================
-# Text Processing
-# =========================
-tiktoken
-nltk
-spacy
-
-# =========================
-# API / Backend
-# =========================
-fastapi
-uvicorn
-pydantic
-
-# =========================
-# Frontend / UI
-# =========================
-streamlit
-gradio
-
-# =========================
-# Environment Variables
-# =========================
-python-dotenv
-
-# =========================
-# Utilities
-# =========================
-numpy
-pandas
-scikit-learn
-requests
-aiohttp
-
-# =========================
-# Logging & Monitoring
-# =========================
-loguru
-
-# =========================
-# Database (Optional)
-# =========================
-sqlalchemy
-
-# =========================
-# Web Scraping (Optional)
-# =========================
-beautifulsoup4
-lxml
-
-# =========================
-# OCR (Optional)
-# =========================
-pytesseract
-Pillow
-
-# =========================
-# Audio / Multimodal (Optional)
-# =========================
-whisper
-opencv-python
-
-# =========================
-# Evaluation & Experimentation
-# =========================
-ragas
-datasets==5.1.0
-pytest==9.2.0
-
-# =========================
-# Retrieval & Reranking
-# =========================
+chromadb
 rank-bm25==0.2.2
 flashrank==0.2.10
 huggingface-hub>=2.4.0
 
-# =========================
-# Tokenizers & Acceleration
-# =========================
-accelerate
-bitsandbytes
+# LLM & Embedding Providers
+langchain-groq
+groq
+langchain-mistralai
+mistralai
 
-# =========================
-# Async & Retry
-# =========================
-tenacity
-
-# =========================
-# Jupyter Support
-# =========================
-jupyter
-ipykernel
+# PDF Parsing
+pypdf
